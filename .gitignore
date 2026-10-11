@@ -1,0 +1,12 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local state files
+.realme_t300_state.json
+*.state.json
+
+# OS files
+.DS_Store
+Thumbs.db
