@@ -1,33 +1,33 @@
 /* Realme Buds T300 GNOME Extension Stylesheet
-   Modern Libadwaita / GNOME 48 Design - Minimal, Clean, No Emojis */
+   Modern Libadwaita / GNOME 48 Design - Ultra-Compact, Minimal, No Emojis */
 
 /* --- Top Bar Panel --- */
 .t300-panel-box {
-    spacing: 6px;
+    spacing: 5px;
 }
 
 .t300-panel-label {
-    font-size: 10.5pt;
+    font-size: 10pt;
     font-weight: 500;
     letter-spacing: 0.1px;
 }
 
-/* --- Header Section --- */
+/* --- Header Section (Compact) --- */
 .t300-header-box {
-    spacing: 8px;
-    padding: 4px 6px;
+    spacing: 6px;
+    padding: 1px 4px 2px 4px;
 }
 
 .t300-title {
     font-weight: 700;
-    font-size: 11pt;
+    font-size: 10.5pt;
     letter-spacing: -0.2px;
 }
 
 .t300-badge {
-    padding: 2px 8px;
+    padding: 1px 6px;
     border-radius: 999px;
-    font-size: 8.5pt;
+    font-size: 8pt;
     font-weight: 600;
 }
 
@@ -38,14 +38,22 @@
 
 .t300-icon-btn {
     border-radius: 999px;
-    padding: 5px 7px;
+    padding: 3px 6px;
     background-color: transparent;
     color: #deddda;
     transition: all 120ms ease;
 }
 
+.t300-icon-btn StIcon {
+    color: #deddda;
+}
+
 .t300-icon-btn:hover {
-    background-color: rgba(255, 255, 255, 0.14);
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.t300-icon-btn:hover StIcon {
     color: #ffffff;
 }
 
@@ -54,14 +62,18 @@
     color: #101010;
 }
 
-/* --- Battery Dashboard Card --- */
+.theme-light .t300-icon-btn:hover StIcon {
+    color: #101010;
+}
+
+/* --- Battery Dashboard Card (Compact, Deep White Live / Dull Cached) --- */
 .t300-card {
     background-color: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 10px 14px;
-    margin: 4px 6px;
-    spacing: 8px;
+    border-radius: 10px;
+    padding: 6px 10px;
+    margin: 2px 4px;
+    spacing: 3px;
 }
 
 .theme-light .t300-card {
@@ -70,102 +82,76 @@
 }
 
 .t300-battery-row {
-    spacing: 10px;
+    spacing: 8px;
 }
 
 .t300-battery-item {
-    spacing: 3px;
-    padding: 2px 0;
+    spacing: 2px;
+    padding: 1px 0;
 }
 
 .t300-battery-icon-row {
-    spacing: 5px;
+    spacing: 4px;
 }
 
 .t300-battery-title {
-    font-size: 8.5pt;
+    font-size: 8pt;
     color: #9a9996;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.3px;
 }
 
+/* Deep White Live Battery Value */
 .t300-battery-val {
-    font-size: 13pt;
+    font-size: 11.5pt;
     font-weight: 700;
-}
-
-.t300-footnote {
-    font-size: 8.5pt;
-    color: #9a9996;
-    margin-top: 2px;
-}
-
-/* Quick Calibrate Subrow */
-.t300-calibrate-row {
-    spacing: 6px;
-    margin-top: 4px;
-    padding-top: 6px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.theme-light .t300-calibrate-row {
-    border-top: 1px solid rgba(0, 0, 0, 0.06);
-}
-
-.t300-calibrate-label {
-    font-size: 8pt;
-    color: #9a9996;
-    font-weight: 500;
-}
-
-.t300-mini-btn {
-    font-size: 8pt;
-    font-weight: 600;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #deddda;
-    transition: all 100ms ease;
-}
-
-.t300-mini-btn:hover {
-    background-color: rgba(255, 255, 255, 0.18);
     color: #ffffff;
 }
 
-.theme-light .t300-mini-btn {
-    background-color: rgba(0, 0, 0, 0.06);
-    color: #3d3d3d;
+.theme-light .t300-battery-val {
+    color: #101010;
 }
 
-.theme-light .t300-mini-btn:hover {
-    background-color: rgba(0, 0, 0, 0.14);
-    color: #000000;
+/* Dull / Faded Cached Battery Value (Case Closed) */
+.t300-battery-val-dull {
+    font-size: 11.5pt;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.40);
 }
 
-/* --- Section Labels --- */
+.theme-light .t300-battery-val-dull {
+    color: rgba(0, 0, 0, 0.38);
+}
+
+.t300-footnote {
+    font-size: 7.5pt;
+    color: #9a9996;
+    margin-top: 1px;
+}
+
+/* --- Section Labels (Compact) --- */
 .t300-section-label {
-    font-size: 8.5pt;
+    font-size: 7.5pt;
     font-weight: 600;
     color: #9a9996;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 6px 8px 2px 8px;
+    letter-spacing: 0.4px;
+    padding: 3px 6px 1px 6px;
 }
 
-/* --- Segmented Buttons (ANC & EQ) --- */
+/* --- Segmented Buttons (ANC & EQ) (Compact) --- */
 .t300-btn-row {
-    spacing: 6px;
-    padding: 2px 6px 4px 6px;
+    spacing: 4px;
+    padding: 1px 4px 2px 4px;
 }
 
 .t300-btn {
-    border-radius: 8px;
-    padding: 6px 10px;
+    border-radius: 6px;
+    padding: 4px 8px;
     background-color: rgba(255, 255, 255, 0.07);
     color: #deddda;
-    font-size: 9.5pt;
+    font-size: 9pt;
     font-weight: 500;
     transition: all 120ms ease;
     border: 1px solid transparent;
@@ -193,8 +179,15 @@
 }
 
 .t300-eq-grid {
-    spacing: 6px;
-    padding: 2px 6px 4px 6px;
+    spacing: 4px;
+    padding: 1px 4px 2px 4px;
+}
+
+/* --- Compact Popup Items --- */
+.t300-compact-item {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+    min-height: 28px !important;
 }
 
 /* --- Dynamic GNOME Accent Colors --- */

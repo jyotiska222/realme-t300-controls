@@ -123,12 +123,23 @@ class RealmeT300:
         self._save_state()
         return True
 
-    def connect(self):
+    def connect(self, retries=2):
         if self.sock:
             return
-        self.sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
-        self.sock.settimeout(3.0)
-        self.sock.connect((self.mac, self.channel))
+        last_err = None
+        for attempt in range(retries):
+            try:
+                self.sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+                self.sock.settimeout(1.5)
+                self.sock.connect((self.mac, self.channel))
+                return
+            except Exception as e:
+                last_err = e
+                self.close()
+                if attempt < retries - 1:
+                    time.sleep(0.12)
+        if last_err:
+            raise last_err
 
     def close(self):
         if self.sock:
@@ -181,7 +192,7 @@ class RealmeT300:
         payload = inner[5:5 + payload_len]
         return cmd_id, seq, payload
 
-    def send_command(self, cmd_id, payload=b'', timeout=2.0):
+    def send_command(self, cmd_id, payload=b'', timeout=1.2):
         with self.lock:
             try:
                 self.connect()
@@ -203,6 +214,7 @@ class RealmeT300:
 
     # --- Query APIs ---
     def get_battery(self):
+        self._load_state()
         rcmd, payload = self.send_command(CMD_GET_BATTERY)
         if not payload or len(payload) < 2 or payload[0] != 0:
             return None
@@ -240,6 +252,8 @@ class RealmeT300:
         return results
 
     def get_firmware_version(self):
+        if hasattr(self, '_cached_fw') and self._cached_fw:
+            return self._cached_fw
         rcmd, payload = self.send_command(CMD_GET_FW_VER)
         if not payload or len(payload) < 2 or payload[0] != 0:
             return None
@@ -253,6 +267,7 @@ class RealmeT300:
             res["case_fw"] = parts[8]
         except Exception:
             pass
+        self._cached_fw = res
         return res
 
     def get_noise_reduction(self):
