@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="realme-t300-control">
+  <schema id="org.gnome.shell.extensions.realme-t300-control" path="/org/gnome/shell/extensions/realme-t300-control/">
+    <key name="panel-position" type="s">
+      <default>'right'</default>
+      <summary>Panel position</summary>
+      <description>Position of the indicator in the top panel: 'left', 'center', or 'right'</description>
+    </key>
+    <key name="panel-index" type="i">
+      <default>0</default>
+      <summary>Panel position index</summary>
+      <description>Order index within the panel box</description>
+    </key>
+    <key name="panel-display-mode" type="s">
+      <default>'icon-and-battery'</default>
+      <summary>Panel display mode</summary>
+      <description>Display mode: 'icon-and-battery', 'icon-only', or 'battery-only'</description>
+    </key>
+    <key name="battery-format" type="s">
+      <default>'compact'</default>
+      <summary>Battery format in top panel</summary>
+      <description>Format: 'compact' (30% · 30% · 20%*), 'labeled' (L: 30% R: 30% C: 20%*), or 'buds-only' (30% · 30%)</description>
+    </key>
+    <key name="poll-interval" type="i">
+      <default>8</default>
+      <summary>Polling interval</summary>
+      <description>Background poll interval in seconds (3 to 60)</description>
+    </key>
+    <key name="last-case-battery" type="i">
+      <default>20</default>
+      <summary>Last known case battery</summary>
+      <description>Calibrated or recorded case battery percentage</description>
+    </key>
+  </schema>
+</schemalist>

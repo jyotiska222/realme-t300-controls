@@ -61,15 +61,18 @@ python3 core/realme_t300_controller.py --once
 
 ## GNOME Shell Extension
 
-A complete GNOME Shell extension GUI is included in `gnome-extention/`:
+A minimal, modern GNOME Shell extension GUI is included in `gnome-extention/`:
 
-- 🎧 **Top Bar Indicator**: Live battery indicator and status badge.
-- 🔋 **Battery Dashboard**: Visual cards for Left, Right, and Case (with live open reporting & `*` last-monitored indicator).
-- 🛡️ **Noise Control**: One-click pills for ANC, Transparency, and Normal.
-- 🎵 **Equalizer Presets**: Pure Bass, Bass Boost+, Balanced, and Clear Vocals.
-- ⚡ **Toggles**: Game Mode, 3D Spatial Audio, Volume Boost.
-- 🔔 **Action**: Ring / Find Earbuds.
-- ℹ️ **Firmware & Diagnostics**: Version inspection and connection telemetry.
+- **Top Bar Indicator**: Live battery indicator and status badge with customizable placement (Right, Center, Left) and display modes.
+- **Theme & Accent Color Sync**: Automatically adapts to system light/dark theme and GNOME accent colors (Green, Blue, Teal, etc.) live.
+- **Battery Dashboard**: Clean cards for Left, Right, and Case (with live open reporting & `*` last-monitored indicator).
+- **Case Battery Calibration**: Quick presets (100%, 80%, 50%, 20%) and preferences dialog for calibrating case battery.
+- **Noise Control**: One-click segmented pills for ANC, Transparency, and Normal.
+- **Equalizer Presets**: Pure Bass, Bass Boost+, Balanced, and Clear Vocals.
+- **Toggles**: Game Mode, 3D Spatial Audio, Volume Boost.
+- **Action**: Find / Ring Earbuds.
+- **Extension Settings**: Preferences window (Libadwaita) to configure placement, formats, and polling intervals.
+- **Firmware & Diagnostics**: Version inspection and connection telemetry.
 
 ### Installation
 ```bash
@@ -154,6 +157,7 @@ options:
   --spatial {on,off}    Set 3D Spatial Audio
   --boost {on,off}      Set Volume Boost
   --find {on,off}       Ring earbuds to find them
+  --set-case-battery N  Manually calibrate recorded case battery (0-100)
   --monitor [MONITOR]   Monitor live events for N seconds (default 15)
 ```
 

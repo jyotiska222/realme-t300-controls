@@ -3,6 +3,7 @@
  * Compatible with GNOME Shell 45+ (including 46, 47, 48)
  *
  * Reverse-engineered Bluetooth controller for Realme Buds T300 earbuds.
+ * Minimal, modern Libadwaita design with theme and accent color synchronization.
  */
 
 import Clutter from 'gi://Clutter';
@@ -15,8 +16,6 @@ import { Extension, gettext as _ } from 'resource:///org/gnome/shell/extensions/
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-
-const POLL_INTERVAL_SECONDS = 8;
 
 const ANC_MODES = [
     { id: 'anc', label: 'ANC', icon: 'audio-volume-muted-symbolic' },
@@ -44,30 +43,50 @@ function getBatteryIcon(level, charging) {
 
 const RealmeT300Indicator = GObject.registerClass(
 class RealmeT300Indicator extends PanelMenu.Button {
-    _init(extensionPath) {
+    _init(extensionPath, settings, openPreferencesFn) {
         super._init(0.0, 'Realme Buds T300 Control');
 
         this._extensionPath = extensionPath;
+        this._settings = settings;
+        this._openPreferencesFn = openPreferencesFn;
         this._scriptPath = this._locateControllerScript();
         this._cancellable = new Gio.Cancellable();
         this._timeoutId = null;
         this._syncingToggles = false;
         this._ringing = false;
+        this._latestData = null;
+
+        // Interface settings for system accent & dark/light theme
+        this._interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
 
         this._buildPanelWidget();
         this._buildPopupMenu();
+        this._applySystemTheme();
 
-        // Initial fetch
-        this._refreshStatus();
-
-        // Recurring background poll
-        this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, POLL_INTERVAL_SECONDS, () => {
-            this._refreshStatus();
-            return GLib.SOURCE_CONTINUE;
+        // Listen for GNOME accent color and theme changes
+        this._accentSignalId = this._interfaceSettings.connect('changed::accent-color', () => {
+            this._applySystemTheme();
+        });
+        this._themeSignalId = this._interfaceSettings.connect('changed::color-scheme', () => {
+            this._applySystemTheme();
         });
 
-        // Also refresh whenever menu is opened
-        this.menu.connect('open-state-changed', (menu, isOpen) => {
+        // Listen for extension settings changes
+        this._settingsSignals = [
+            this._settings.connect('changed::panel-display-mode', () => this._updatePanelText()),
+            this._settings.connect('changed::battery-format', () => this._updatePanelText()),
+            this._settings.connect('changed::poll-interval', () => this._resetPollTimer()),
+            this._settings.connect('changed::last-case-battery', () => this._refreshStatus())
+        ];
+
+        // Initial status fetch
+        this._refreshStatus();
+
+        // Background poll timer
+        this._resetPollTimer();
+
+        // Refresh whenever menu opens
+        this._menuOpenSignalId = this.menu.connect('open-state-changed', (menu, isOpen) => {
             if (isOpen) {
                 this._refreshStatus();
             }
@@ -90,6 +109,45 @@ class RealmeT300Indicator extends PanelMenu.Button {
         return candidates[0];
     }
 
+    _applySystemTheme() {
+        let accent = 'green';
+        try {
+            accent = this._interfaceSettings.get_string('accent-color') || 'green';
+        } catch (_) {}
+
+        let colorScheme = 'prefer-dark';
+        try {
+            colorScheme = this._interfaceSettings.get_string('color-scheme') || 'prefer-dark';
+        } catch (_) {}
+
+        const isLight = colorScheme === 'default';
+
+        // Remove previous accent classes
+        const accents = ['blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple', 'slate'];
+        for (const a of accents) {
+            this.menu.box.remove_style_class_name(`accent-${a}`);
+        }
+        this.menu.box.remove_style_class_name('theme-light');
+        this.menu.box.remove_style_class_name('theme-dark');
+
+        // Apply new classes
+        this.menu.box.add_style_class_name(`accent-${accent}`);
+        this.menu.box.add_style_class_name(isLight ? 'theme-light' : 'theme-dark');
+    }
+
+    _resetPollTimer() {
+        if (this._timeoutId) {
+            GLib.source_remove(this._timeoutId);
+            this._timeoutId = null;
+        }
+
+        const interval = Math.max(3, this._settings.get_int('poll-interval') || 8);
+        this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, interval, () => {
+            this._refreshStatus();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
     _buildPanelWidget() {
         const box = new St.BoxLayout({
             style_class: 't300-panel-box',
@@ -107,14 +165,13 @@ class RealmeT300Indicator extends PanelMenu.Button {
             y_align: Clutter.ActorAlign.CENTER,
             style_class: 't300-panel-label'
         });
-        this._panelLabel.hide();
         box.add_child(this._panelLabel);
 
         this.add_child(box);
     }
 
     _buildPopupMenu() {
-        // --- 1. Header with Connection Badge and Refresh Button ---
+        // --- 1. Header (Device Title, Status Badge, Refresh, Settings) ---
         const headerItem = new PopupMenu.PopupBaseMenuItem({ reactive: false, can_focus: false });
         const headerBox = new St.BoxLayout({
             style_class: 't300-header-box',
@@ -138,7 +195,7 @@ class RealmeT300Indicator extends PanelMenu.Button {
         headerBox.add_child(this._badge);
 
         const refreshBtn = new St.Button({
-            style_class: 't300-refresh-btn',
+            style_class: 't300-icon-btn',
             can_focus: true,
             reactive: true
         });
@@ -148,6 +205,23 @@ class RealmeT300Indicator extends PanelMenu.Button {
         }));
         refreshBtn.connect('clicked', () => this._refreshStatus());
         headerBox.add_child(refreshBtn);
+
+        const prefsBtn = new St.Button({
+            style_class: 't300-icon-btn',
+            can_focus: true,
+            reactive: true
+        });
+        prefsBtn.set_child(new St.Icon({
+            icon_name: 'emblem-system-symbolic',
+            icon_size: 14
+        }));
+        prefsBtn.connect('clicked', () => {
+            this.menu.close();
+            if (this._openPreferencesFn) {
+                this._openPreferencesFn();
+            }
+        });
+        headerBox.add_child(prefsBtn);
 
         headerItem.add_child(headerBox);
         this.menu.addMenuItem(headerItem);
@@ -166,13 +240,13 @@ class RealmeT300Indicator extends PanelMenu.Button {
         });
 
         // Left earbud
-        const leftCol = this._createBatteryColumn('Left Bud', 'battery-level-80-symbolic');
+        const leftCol = this._createBatteryColumn('Left', 'battery-level-80-symbolic');
         this._leftIcon = leftCol.icon;
         this._leftVal = leftCol.val;
         batteryRow.add_child(leftCol.box);
 
         // Right earbud
-        const rightCol = this._createBatteryColumn('Right Bud', 'battery-level-80-symbolic');
+        const rightCol = this._createBatteryColumn('Right', 'battery-level-80-symbolic');
         this._rightIcon = rightCol.icon;
         this._rightVal = rightCol.val;
         batteryRow.add_child(rightCol.box);
@@ -185,19 +259,46 @@ class RealmeT300Indicator extends PanelMenu.Button {
 
         cardBox.add_child(batteryRow);
 
+        // Case Footnote
         this._caseFootnote = new St.Label({
-            text: '* Last monitored battery (case closed)',
+            text: '* Recorded battery (case closed)',
             style_class: 't300-footnote'
         });
         cardBox.add_child(this._caseFootnote);
 
+        // Quick Case Calibrate Subrow
+        const calibBox = new St.BoxLayout({
+            style_class: 't300-calibrate-row',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        const calibLabel = new St.Label({
+            text: 'Calibrate Case:',
+            style_class: 't300-calibrate-label',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        calibBox.add_child(calibLabel);
+
+        [100, 80, 50, 20].forEach(pct => {
+            const btn = new St.Button({
+                label: `${pct}%`,
+                style_class: 't300-mini-btn',
+                can_focus: true,
+                reactive: true
+            });
+            btn.connect('clicked', () => this._calibrateCaseBattery(pct));
+            calibBox.add_child(btn);
+        });
+
+        cardBox.add_child(calibBox);
         batteryCardItem.add_child(cardBox);
         this.menu.addMenuItem(batteryCardItem);
 
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        // --- 3. Noise Cancellation Segmented Buttons ---
-        this._addSectionTitle('Noise Cancellation');
+        // --- 3. Noise Cancellation ---
+        this._addSectionTitle('Noise Control');
         const ancItem = new PopupMenu.PopupBaseMenuItem({ reactive: false, can_focus: false });
         const ancBox = new St.BoxLayout({
             style_class: 't300-btn-row',
@@ -221,7 +322,7 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this.menu.addMenuItem(ancItem);
 
         // --- 4. Equalizer Presets ---
-        this._addSectionTitle('Equalizer Presets');
+        this._addSectionTitle('Sound Profile');
         const eqItem = new PopupMenu.PopupBaseMenuItem({ reactive: false, can_focus: false });
         const eqBox = new St.BoxLayout({
             style_class: 't300-eq-grid',
@@ -250,7 +351,7 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this._addSectionTitle('Features');
 
         // Game Mode
-        this._gameModeSwitch = new PopupMenu.PopupSwitchMenuItem('⚡ Game Mode (Low Latency)', false);
+        this._gameModeSwitch = new PopupMenu.PopupSwitchMenuItem('Game Mode (Low Latency)', false);
         this._gameModeSwitch.connect('toggled', (item, state) => {
             if (!this._syncingToggles) {
                 this._runCommand(['--gamemode', state ? 'on' : 'off']);
@@ -258,8 +359,8 @@ class RealmeT300Indicator extends PanelMenu.Button {
         });
         this.menu.addMenuItem(this._gameModeSwitch);
 
-        // 3D Spatial Audio
-        this._spatialSwitch = new PopupMenu.PopupSwitchMenuItem('🌐 3D Spatial Audio', false);
+        // Spatial Audio
+        this._spatialSwitch = new PopupMenu.PopupSwitchMenuItem('Spatial Audio (3D)', false);
         this._spatialSwitch.connect('toggled', (item, state) => {
             if (!this._syncingToggles) {
                 this._runCommand(['--spatial', state ? 'on' : 'off']);
@@ -267,8 +368,8 @@ class RealmeT300Indicator extends PanelMenu.Button {
         });
         this.menu.addMenuItem(this._spatialSwitch);
 
-        // High Volume Boost
-        this._boostSwitch = new PopupMenu.PopupSwitchMenuItem('🔊 High Volume Boost', false);
+        // Volume Boost
+        this._boostSwitch = new PopupMenu.PopupSwitchMenuItem('Volume Boost', false);
         this._boostSwitch.connect('toggled', (item, state) => {
             if (!this._syncingToggles) {
                 this._runCommand(['--boost', state ? 'on' : 'off']);
@@ -278,22 +379,22 @@ class RealmeT300Indicator extends PanelMenu.Button {
 
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        // --- 6. Utilities & Diagnostics ---
-        this._findItem = new PopupMenu.PopupMenuItem('🔔 Ring / Find Earbuds');
+        // --- 6. Utilities & Device Information ---
+        this._findItem = new PopupMenu.PopupMenuItem('Find Earbuds');
         this._findItem.connect('activate', () => {
             this._ringing = !this._ringing;
             this._runCommand(['--find', this._ringing ? 'on' : 'off']);
-            this._findItem.label.text = this._ringing ? '🔕 Stop Ringing Earbuds' : '🔔 Ring / Find Earbuds';
+            this._findItem.label.text = this._ringing ? 'Stop Ringing' : 'Find Earbuds';
         });
         this.menu.addMenuItem(this._findItem);
 
-        // Firmware & Diagnostics Submenu
-        this._diagSubmenu = new PopupMenu.PopupSubMenuMenuItem('ℹ️ Device Info & Firmware');
-        this._fwLeftLabel = new PopupMenu.PopupMenuItem('• Left FW: --', { reactive: false });
-        this._fwRightLabel = new PopupMenu.PopupMenuItem('• Right FW: --', { reactive: false });
-        this._fwCaseLabel = new PopupMenu.PopupMenuItem('• Case Version: --', { reactive: false });
-        this._macLabel = new PopupMenu.PopupMenuItem('• MAC: --', { reactive: false });
-        this._updatedLabel = new PopupMenu.PopupMenuItem('• Last Sync: --', { reactive: false });
+        // Device Information Submenu
+        this._diagSubmenu = new PopupMenu.PopupSubMenuMenuItem('Device Information');
+        this._fwLeftLabel = new PopupMenu.PopupMenuItem('Left Earbud: --', { reactive: false });
+        this._fwRightLabel = new PopupMenu.PopupMenuItem('Right Earbud: --', { reactive: false });
+        this._fwCaseLabel = new PopupMenu.PopupMenuItem('Case Version: --', { reactive: false });
+        this._macLabel = new PopupMenu.PopupMenuItem('Bluetooth MAC: --', { reactive: false });
+        this._updatedLabel = new PopupMenu.PopupMenuItem('Last Updated: --', { reactive: false });
 
         this._diagSubmenu.menu.addMenuItem(this._fwLeftLabel);
         this._diagSubmenu.menu.addMenuItem(this._fwRightLabel);
@@ -301,6 +402,15 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this._diagSubmenu.menu.addMenuItem(this._macLabel);
         this._diagSubmenu.menu.addMenuItem(this._updatedLabel);
         this.menu.addMenuItem(this._diagSubmenu);
+
+        // Preferences Menu Item
+        const prefsItem = new PopupMenu.PopupMenuItem('Preferences...');
+        prefsItem.connect('activate', () => {
+            if (this._openPreferencesFn) {
+                this._openPreferencesFn();
+            }
+        });
+        this.menu.addMenuItem(prefsItem);
     }
 
     _createBatteryColumn(name, defaultIcon) {
@@ -380,17 +490,28 @@ class RealmeT300Indicator extends PanelMenu.Button {
     async _refreshStatus() {
         try {
             const data = await this._execPython([]);
+            this._latestData = data;
             this._applyStatus(data);
         } catch (e) {
             this._applyDisconnected(e.message);
         }
     }
 
+    async _calibrateCaseBattery(pct) {
+        try {
+            this._settings.set_int('last-case-battery', pct);
+            await this._execPython(['--set-case-battery', String(pct)]);
+            await this._refreshStatus();
+        } catch (e) {
+            console.error(`[RealmeT300] Error calibrating case battery: ${e.message}`);
+        }
+    }
+
     async _setNoiseMode(mode) {
-        // Immediate UI highlight for instant feedback
         this._updateNoiseModeUI(mode);
         try {
             const data = await this._execPython(['--anc', mode]);
+            this._latestData = data;
             this._applyStatus(data);
         } catch (e) {
             console.error(`[RealmeT300] Error setting ANC mode: ${e.message}`);
@@ -401,6 +522,7 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this._updateEqUI(preset);
         try {
             const data = await this._execPython(['--eq', preset]);
+            this._latestData = data;
             this._applyStatus(data);
         } catch (e) {
             console.error(`[RealmeT300] Error setting EQ preset: ${e.message}`);
@@ -410,6 +532,7 @@ class RealmeT300Indicator extends PanelMenu.Button {
     async _runCommand(cmdArgs) {
         try {
             const data = await this._execPython(cmdArgs);
+            this._latestData = data;
             this._applyStatus(data);
         } catch (e) {
             console.error(`[RealmeT300] Command error: ${e.message}`);
@@ -440,23 +563,24 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this._leftIcon.icon_name = getBatteryIcon(left.level, left.charging);
         this._rightIcon.icon_name = getBatteryIcon(right.level, right.charging);
 
-        // Case battery logic:
+        // Case battery logic
         const isCaseLive = caseData.is_live;
         if (isCaseLive) {
             this._caseVal.text = `${caseData.level}%`;
             this._caseIcon.icon_name = getBatteryIcon(caseData.level, caseData.charging);
-            this._caseFootnote.text = '🟢 Case open (live reporting active)';
+            this._caseFootnote.text = 'Case open (live battery)';
         } else {
-            const lastLvl = caseData.last_known_level ?? 0;
+            const lastLvl = caseData.last_known_level ?? 20;
             this._caseVal.text = `${lastLvl}%*`;
             this._caseIcon.icon_name = getBatteryIcon(lastLvl, caseData.last_known_charging);
-            this._caseFootnote.text = '* Last monitored battery (case closed)';
+            const recordedTime = caseData.last_known_time ? caseData.last_known_time.split(' ')[1] : '';
+            this._caseFootnote.text = recordedTime
+                ? `* Recorded at ${recordedTime} (case closed)`
+                : '* Recorded battery (case closed)';
         }
 
-        // Top bar panel summary text
-        this._panelLabel.text = `${leftLvl}% | ${rightLvl}% | ${isCaseLive ? caseData.level : (caseData.last_known_level ?? 0)}%${isCaseLive ? '' : '*'}`;
-        this._panelLabel.show();
-        this._panelIcon.opacity = 255;
+        // Top bar panel update
+        this._updatePanelText();
 
         // Noise Control UI
         if (data.noise_control && data.noise_control.mode) {
@@ -480,11 +604,57 @@ class RealmeT300Indicator extends PanelMenu.Button {
 
         // Diagnostics
         const fw = data.firmware || {};
-        this._fwLeftLabel.label.text = `• Left FW: ${fw.left_fw || 'Unknown'}`;
-        this._fwRightLabel.label.text = `• Right FW: ${fw.right_fw || 'Unknown'}`;
-        this._fwCaseLabel.label.text = `• Case Version: ${fw.case_fw || 'Unknown'}`;
-        this._macLabel.label.text = `• MAC: ${data.mac || 'Unknown'}`;
-        this._updatedLabel.label.text = `• Last Sync: ${data.updated_at || 'Just now'}`;
+        this._fwLeftLabel.label.text = `Left Earbud: ${fw.left_fw || 'Unknown'}`;
+        this._fwRightLabel.label.text = `Right Earbud: ${fw.right_fw || 'Unknown'}`;
+        this._fwCaseLabel.label.text = `Case Version: ${fw.case_fw || 'Unknown'}`;
+        this._macLabel.label.text = `Bluetooth MAC: ${data.mac || 'Unknown'}`;
+        this._updatedLabel.label.text = `Last Updated: ${data.updated_at || 'Just now'}`;
+    }
+
+    _updatePanelText() {
+        const displayMode = this._settings.get_string('panel-display-mode') || 'icon-and-battery';
+        const batteryFormat = this._settings.get_string('battery-format') || 'compact';
+
+        if (displayMode === 'icon-only') {
+            this._panelIcon.show();
+            this._panelLabel.hide();
+            return;
+        }
+
+        if (displayMode === 'battery-only') {
+            this._panelIcon.hide();
+        } else {
+            this._panelIcon.show();
+        }
+
+        if (!this._latestData || !this._latestData.connected) {
+            this._panelLabel.hide();
+            this._panelIcon.opacity = 140;
+            return;
+        }
+
+        this._panelIcon.opacity = 255;
+
+        const bat = this._latestData.battery || {};
+        const left = bat.left || {};
+        const right = bat.right || {};
+        const caseData = bat.case || {};
+
+        const lLvl = left.level ?? '--';
+        const rLvl = right.level ?? '--';
+        const isCaseLive = caseData.is_live;
+        const cLvl = isCaseLive ? (caseData.level ?? '--') : `${caseData.last_known_level ?? 20}*`;
+
+        if (batteryFormat === 'buds-only') {
+            this._panelLabel.text = `${lLvl}% · ${rLvl}%`;
+        } else if (batteryFormat === 'labeled') {
+            this._panelLabel.text = `L: ${lLvl}% R: ${rLvl}% C: ${cLvl}%`;
+        } else {
+            // compact
+            this._panelLabel.text = `${lLvl}% · ${rLvl}% · ${cLvl}%`;
+        }
+
+        this._panelLabel.show();
     }
 
     _updateNoiseModeUI(activeMode) {
@@ -508,6 +678,7 @@ class RealmeT300Indicator extends PanelMenu.Button {
     }
 
     _applyDisconnected(reason) {
+        this._latestData = null;
         this._badge.text = 'Disconnected';
         this._badge.style_class = 't300-badge t300-badge-disconnected';
 
@@ -536,20 +707,77 @@ class RealmeT300Indicator extends PanelMenu.Button {
             this._cancellable.cancel();
             this._cancellable = null;
         }
+
+        if (this._interfaceSettings) {
+            if (this._accentSignalId) {
+                this._interfaceSettings.disconnect(this._accentSignalId);
+                this._accentSignalId = null;
+            }
+            if (this._themeSignalId) {
+                this._interfaceSettings.disconnect(this._themeSignalId);
+                this._themeSignalId = null;
+            }
+            this._interfaceSettings = null;
+        }
+
+        if (this._settingsSignals && this._settings) {
+            for (const sig of this._settingsSignals) {
+                this._settings.disconnect(sig);
+            }
+            this._settingsSignals = [];
+        }
+
+        if (this._menuOpenSignalId) {
+            this.menu.disconnect(this._menuOpenSignalId);
+            this._menuOpenSignalId = null;
+        }
+
         super.destroy();
     }
 });
 
 export default class RealmeT300Extension extends Extension {
     enable() {
-        this._indicator = new RealmeT300Indicator(this.path);
-        Main.panel.addToStatusArea(this.uuid, this._indicator);
+        this._settings = this.getSettings();
+        this._loadIndicator();
+
+        this._posSignals = [
+            this._settings.connect('changed::panel-position', () => this._loadIndicator()),
+            this._settings.connect('changed::panel-index', () => this._loadIndicator())
+        ];
     }
 
-    disable() {
+    _loadIndicator() {
+        this._removeIndicator();
+
+        this._indicator = new RealmeT300Indicator(
+            this.path,
+            this._settings,
+            () => this.openPreferences()
+        );
+
+        const position = this._settings.get_string('panel-position') || 'right';
+        const index = this._settings.get_int('panel-index') || 0;
+
+        Main.panel.addToStatusArea(this.uuid, this._indicator, index, position);
+    }
+
+    _removeIndicator() {
         if (this._indicator) {
             this._indicator.destroy();
             this._indicator = null;
         }
+    }
+
+    disable() {
+        if (this._posSignals && this._settings) {
+            for (const sig of this._posSignals) {
+                this._settings.disconnect(sig);
+            }
+            this._posSignals = [];
+        }
+
+        this._removeIndicator();
+        this._settings = null;
     }
 }

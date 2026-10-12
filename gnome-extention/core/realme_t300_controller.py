@@ -115,6 +115,14 @@ class RealmeT300:
         except Exception:
             pass
 
+    def set_case_battery(self, level, is_charging=False):
+        level = max(0, min(100, int(level)))
+        self.last_case_battery = level
+        self.last_case_charging = is_charging
+        self.last_case_time = time.strftime("%Y-%m-%d %H:%M:%S")
+        self._save_state()
+        return True
+
     def connect(self):
         if self.sock:
             return
@@ -470,10 +478,21 @@ def main():
     parser.add_argument("--spatial", choices=["on", "off"], help="Set 3D Spatial Audio")
     parser.add_argument("--boost", choices=["on", "off"], help="Set Volume Boost")
     parser.add_argument("--find", choices=["on", "off"], help="Ring earbuds to find them")
+    parser.add_argument("--set-case-battery", type=int, help="Manually calibrate recorded case battery (0-100)")
     parser.add_argument("--monitor", type=int, nargs="?", const=15, help="Monitor live events for N seconds (default 15)")
     args = parser.parse_args()
 
     controller = RealmeT300(mac=args.mac)
+
+    if args.set_case_battery is not None:
+        controller.set_case_battery(args.set_case_battery)
+        if args.json:
+            print(json.dumps({"success": True, "case_battery": args.set_case_battery}))
+            sys.exit(0)
+        print(f"[*] Recorded case battery calibrated to {args.set_case_battery}%")
+        action_args = [args.anc, args.gamemode, args.eq, args.spatial, args.boost, args.find, args.monitor, args.status]
+        if not any(action_args):
+            sys.exit(0)
 
     try:
         controller.connect()
