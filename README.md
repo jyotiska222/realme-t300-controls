@@ -59,7 +59,25 @@ python3 core/realme_t300_controller.py --once
 
 ---
 
-## Control Commands
+## GNOME Shell Extension
+
+A complete GNOME Shell extension GUI is included in `gnome-extention/`:
+
+- 🎧 **Top Bar Indicator**: Live battery indicator and status badge.
+- 🔋 **Battery Dashboard**: Visual cards for Left, Right, and Case (with live open reporting & `*` last-monitored indicator).
+- 🛡️ **Noise Control**: One-click pills for ANC, Transparency, and Normal.
+- 🎵 **Equalizer Presets**: Pure Bass, Bass Boost+, Balanced, and Clear Vocals.
+- ⚡ **Toggles**: Game Mode, 3D Spatial Audio, Volume Boost.
+- 🔔 **Action**: Ring / Find Earbuds.
+- ℹ️ **Firmware & Diagnostics**: Version inspection and connection telemetry.
+
+### Installation
+```bash
+./gnome-extention/install.sh
+```
+*(Reload GNOME Shell or log out/in on Wayland to activate)*
+
+---
 
 ### Noise Cancellation
 ```bash

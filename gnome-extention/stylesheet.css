@@ -1,0 +1,132 @@
+/* Realme Buds T300 GNOME Extension Stylesheet */
+
+.t300-panel-box {
+    spacing: 6px;
+}
+
+.t300-panel-label {
+    font-size: 11pt;
+    font-weight: 500;
+}
+
+.t300-menu-section {
+    padding: 6px 12px;
+}
+
+.t300-header-box {
+    spacing: 8px;
+    padding: 4px 6px 8px 6px;
+}
+
+.t300-title {
+    font-weight: 700;
+    font-size: 12pt;
+}
+
+.t300-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 9pt;
+    font-weight: 600;
+}
+
+.t300-badge-connected {
+    background-color: rgba(46, 194, 89, 0.25);
+    color: #2ec259;
+}
+
+.t300-badge-disconnected {
+    background-color: rgba(192, 97, 203, 0.25);
+    color: #9a9996;
+}
+
+.t300-card {
+    background-color: rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 4px 6px;
+    spacing: 10px;
+}
+
+.t300-battery-row {
+    spacing: 12px;
+}
+
+.t300-battery-item {
+    spacing: 4px;
+}
+
+.t300-battery-icon-row {
+    spacing: 4px;
+}
+
+.t300-battery-title {
+    font-size: 9pt;
+    color: #deddda;
+    font-weight: 500;
+}
+
+.t300-battery-val {
+    font-size: 13pt;
+    font-weight: 700;
+}
+
+.t300-footnote {
+    font-size: 8.5pt;
+    color: #9a9996;
+    margin-top: 2px;
+}
+
+.t300-section-label {
+    font-size: 9.5pt;
+    font-weight: 600;
+    color: #9a9996;
+    text-transform: uppercase;
+    padding: 6px 8px 2px 8px;
+}
+
+.t300-btn-row {
+    spacing: 6px;
+    padding: 4px 6px;
+}
+
+.t300-btn {
+    border-radius: 8px;
+    padding: 6px 12px;
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #deddda;
+    font-size: 10pt;
+    font-weight: 500;
+    transition: all 150ms ease;
+}
+
+.t300-btn:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+.t300-btn.active {
+    background-color: #3584e4;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.t300-eq-grid {
+    spacing: 6px;
+    padding: 4px 6px;
+}
+
+.t300-refresh-btn {
+    border-radius: 999px;
+    padding: 4px 8px;
+}
+
+.t300-refresh-btn:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.t300-diag-label {
+    font-size: 9pt;
+    color: #9a9996;
+    padding: 2px 8px;
+}

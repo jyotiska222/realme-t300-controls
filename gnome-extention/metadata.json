@@ -1,0 +1,13 @@
+{
+  "uuid": "realme-t300-control@jyotiska222.github.com",
+  "name": "Realme Buds T300 Control",
+  "description": "Comprehensive GNOME Shell controller and battery monitor for Realme Buds T300 earbuds. Control ANC modes, EQ presets, Game Mode, and monitor battery levels directly from the top bar.",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48"
+  ],
+  "url": "https://github.com/jyotiska222/realme-t300-controls",
+  "version": 1
+}

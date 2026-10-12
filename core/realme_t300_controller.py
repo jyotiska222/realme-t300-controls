@@ -274,6 +274,12 @@ class RealmeT300:
         eq_id = payload[1]
         return {"id": eq_id, "name": EQ_NAMES.get(eq_id, f"Custom / Unknown ({eq_id})")}
 
+    def get_spatial_audio(self):
+        rcmd, payload = self.send_command(CMD_GET_SWITCH_STATUS, bytes([0x01, FEATURE_SPATIAL_3D]))
+        if not payload or len(payload) < 4 or payload[0] != 0:
+            return None
+        return payload[3] == 1
+
     # --- Control APIs ---
     def set_noise_mode(self, mode):
         # cmd 1028 (0x0404): [0x01, 0x01, mode]
@@ -402,6 +408,54 @@ def format_status_block(controller, cached_fw=None, continuous=False):
     return "\n".join(lines), fw
 
 
+def get_full_status_dict(controller):
+    bat = controller.get_battery()
+    fw = controller.get_firmware_version()
+    anc = controller.get_noise_reduction()
+    eq = controller.get_eq_status()
+    gm = controller.get_game_mode()
+
+    anc_mode_code = anc.get("code") if anc else None
+    anc_mode_name = "unknown"
+    if anc_mode_code == NOISE_MODE_ANC:
+        anc_mode_name = "anc"
+    elif anc_mode_code == NOISE_MODE_TRANSPARENCY:
+        anc_mode_name = "transparency"
+    elif anc_mode_code == NOISE_MODE_NORMAL:
+        anc_mode_name = "normal"
+
+    eq_id = eq.get("id") if eq else None
+    eq_preset_name = "unknown"
+    if eq_id == EQ_PURE_BASS:
+        eq_preset_name = "pure"
+    elif eq_id == EQ_BASS_BOOST:
+        eq_preset_name = "bass"
+    elif eq_id == EQ_BALANCED:
+        eq_preset_name = "balanced"
+    elif eq_id == EQ_CLEAR:
+        eq_preset_name = "clear"
+
+    return {
+        "connected": True,
+        "mac": controller.mac,
+        "battery": bat or {},
+        "firmware": fw or {},
+        "noise_control": {
+            "code": anc_mode_code,
+            "mode": anc_mode_name,
+            "display": anc.get("name") if anc else "Unknown"
+        },
+        "sound_effect": {
+            "id": eq_id,
+            "preset": eq_preset_name,
+            "display": eq.get("name") if eq else "Unknown"
+        },
+        "game_mode": gm,
+        "spatial_audio": controller.get_spatial_audio(),
+        "updated_at": time.strftime("%H:%M:%S")
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description="Realme Buds T300 Controller & Monitor")
     parser.add_argument("--mac", default=DEFAULT_MAC, help="Earbuds Bluetooth MAC address")
@@ -409,6 +463,7 @@ def main():
     parser.add_argument("--interval", type=float, default=2.0, help="Refresh interval in seconds for continuous status (default: 2.0)")
     parser.add_argument("--once", action="store_true", help="Print status once and exit (single snapshot)")
     parser.add_argument("--no-clear", action="store_true", help="Do not clear screen between updates in continuous status")
+    parser.add_argument("--json", action="store_true", help="Output status in JSON format")
     parser.add_argument("--anc", choices=["anc", "transparency", "normal"], help="Set Noise Cancellation mode")
     parser.add_argument("--gamemode", choices=["on", "off"], help="Enable/disable Game Mode")
     parser.add_argument("--eq", choices=["bass", "balanced", "clear", "pure"], help="Set Equalizer preset")
@@ -423,41 +478,57 @@ def main():
     try:
         controller.connect()
     except Exception as e:
+        if args.json:
+            print(json.dumps({"connected": False, "mac": args.mac, "error": str(e)}))
+            sys.exit(0)
         print(f"[!] Error connecting to {args.mac}: {e}")
         sys.exit(1)
 
-    print(f"Connected to Realme Buds T300 [{controller.mac}] on RFCOMM Channel {controller.channel}")
+    if not args.json:
+        print(f"Connected to Realme Buds T300 [{controller.mac}] on RFCOMM Channel {controller.channel}")
 
     if args.anc:
         mode_map = {"anc": NOISE_MODE_ANC, "transparency": NOISE_MODE_TRANSPARENCY, "normal": NOISE_MODE_NORMAL}
         m = mode_map[args.anc]
         ok = controller.set_noise_mode(m)
-        print(f"[*] Set ANC Mode to {args.anc.upper()}: {'SUCCESS' if ok else 'FAILED'}")
+        if not args.json:
+            print(f"[*] Set ANC Mode to {args.anc.upper()}: {'SUCCESS' if ok else 'FAILED'}")
 
     if args.gamemode:
         en = args.gamemode == "on"
         ok = controller.set_game_mode(en)
-        print(f"[*] Set Game Mode {args.gamemode.upper()}: {'SUCCESS' if ok else 'FAILED'}")
+        if not args.json:
+            print(f"[*] Set Game Mode {args.gamemode.upper()}: {'SUCCESS' if ok else 'FAILED'}")
 
     if args.eq:
         eq_map = {"bass": EQ_BASS_BOOST, "balanced": EQ_BALANCED, "clear": EQ_CLEAR, "pure": EQ_PURE_BASS}
         ok = controller.set_eq_preset(eq_map[args.eq])
-        print(f"[*] Set EQ to {EQ_NAMES[eq_map[args.eq]]}: {'SUCCESS' if ok else 'FAILED'}")
+        if not args.json:
+            print(f"[*] Set EQ to {EQ_NAMES[eq_map[args.eq]]}: {'SUCCESS' if ok else 'FAILED'}")
 
     if args.spatial:
         en = args.spatial == "on"
         ok = controller.set_spatial_audio(en)
-        print(f"[*] Set 3D Spatial Audio {args.spatial.upper()}: {'SUCCESS' if ok else 'FAILED'}")
+        if not args.json:
+            print(f"[*] Set 3D Spatial Audio {args.spatial.upper()}: {'SUCCESS' if ok else 'FAILED'}")
 
     if args.boost:
         en = args.boost == "on"
         ok = controller.set_volume_boost(en)
-        print(f"[*] Set Volume Boost {args.boost.upper()}: {'SUCCESS' if ok else 'FAILED'}")
+        if not args.json:
+            print(f"[*] Set Volume Boost {args.boost.upper()}: {'SUCCESS' if ok else 'FAILED'}")
 
     if args.find:
         en = args.find == "on"
         ok = controller.set_find_mode(en)
-        print(f"[*] Ring Earbuds {args.find.upper()}: {'SUCCESS' if ok else 'FAILED'}")
+        if not args.json:
+            print(f"[*] Ring Earbuds {args.find.upper()}: {'SUCCESS' if ok else 'FAILED'}")
+
+    if args.json:
+        status_data = get_full_status_dict(controller)
+        print(json.dumps(status_data))
+        controller.close()
+        return
 
     action_args = [args.anc, args.gamemode, args.eq, args.spatial, args.boost, args.find, args.monitor]
     should_run_status = args.status or not any(action_args)
