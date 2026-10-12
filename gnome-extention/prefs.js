@@ -141,6 +141,7 @@ export default class RealmeT300Preferences extends ExtensionPreferences {
             try {
                 const candidates = [
                     GLib.build_filenamev([this.path, 'core', 'realme_t300_controller.py']),
+                    GLib.build_filenamev([this.path, 'realme_t300_controller.py']),
                     '/home/jyotiska/Downloads/realme-link-apk/realme-t300-control/core/realme_t300_controller.py'
                 ];
                 let script = candidates[0];

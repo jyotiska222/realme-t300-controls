@@ -14,3 +14,7 @@ Thumbs.db
 # Package archives
 *.zip
 *.shell-extension.zip
+
+# Virtual environments
+venv/
+.venv/

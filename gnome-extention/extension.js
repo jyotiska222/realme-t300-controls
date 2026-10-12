@@ -56,6 +56,7 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this._ringing = false;
         this._latestData = null;
         this._errorCount = 0;
+        this._destroyed = false;
         this._execQueue = Promise.resolve();
 
         // Interface settings for system accent & dark/light theme
@@ -81,6 +82,9 @@ class RealmeT300Indicator extends PanelMenu.Button {
             this._settings.connect('changed::last-case-battery', () => this._refreshStatus())
         ];
 
+        // Connect directly to BlueZ DBus for instantaneous connect/disconnect detection
+        this._initBluez();
+
         // Initial status fetch
         this._refreshStatus();
 
@@ -98,9 +102,11 @@ class RealmeT300Indicator extends PanelMenu.Button {
     _locateControllerScript() {
         const candidates = [
             GLib.build_filenamev([this._extensionPath, 'core', 'realme_t300_controller.py']),
+            GLib.build_filenamev([this._extensionPath, 'realme_t300_controller.py']),
             GLib.build_filenamev([this._extensionPath, '..', 'core', 'realme_t300_controller.py']),
             '/home/jyotiska/Downloads/realme-link-apk/realme-t300-control/core/realme_t300_controller.py',
-            GLib.build_filenamev([GLib.get_home_dir(), '.local', 'share', 'gnome-shell', 'extensions', 'realme-t300-control@jyotiska222.github.com', 'core', 'realme_t300_controller.py'])
+            GLib.build_filenamev([GLib.get_home_dir(), '.local', 'share', 'gnome-shell', 'extensions', 'realme-t300-control@jyotiska222.github.com', 'core', 'realme_t300_controller.py']),
+            GLib.build_filenamev([GLib.get_home_dir(), '.local', 'share', 'gnome-shell', 'extensions', 'realme-t300-control@jyotiska222.github.com', 'realme_t300_controller.py'])
         ];
 
         for (const path of candidates) {
@@ -111,7 +117,86 @@ class RealmeT300Indicator extends PanelMenu.Button {
         return candidates[0];
     }
 
+    _initBluez() {
+        this._bluezProxy = null;
+        this._bluezPropChangedId = null;
+
+        try {
+            const om = Gio.DBusProxy.new_for_bus_sync(
+                Gio.BusType.SYSTEM,
+                Gio.DBusProxyFlags.NONE,
+                null,
+                'org.bluez',
+                '/',
+                'org.freedesktop.DBus.ObjectManager',
+                null
+            );
+
+            let devPath = '/org/bluez/hci0/dev_B0_A3_F2_6D_21_DE';
+            try {
+                const [managed] = om.call_sync('GetManagedObjects', null, Gio.DBusCallFlags.NONE, -1, null).recursiveUnpack();
+                for (const [path, ifaces] of Object.entries(managed)) {
+                    if (ifaces['org.bluez.Device1']) {
+                        const dev = ifaces['org.bluez.Device1'];
+                        if ((dev.Name && dev.Name.toLowerCase().includes('realme buds t300')) ||
+                            (dev.Alias && dev.Alias.toLowerCase().includes('realme buds t300')) ||
+                            dev.Address === 'B0:A3:F2_6D_21_DE' ||
+                            dev.Address === 'B0:A3:F2:6D:21:DE') {
+                            devPath = path;
+                            break;
+                        }
+                    }
+                }
+            } catch (_) {}
+
+            this._bluezProxy = Gio.DBusProxy.new_for_bus_sync(
+                Gio.BusType.SYSTEM,
+                Gio.DBusProxyFlags.NONE,
+                null,
+                'org.bluez',
+                devPath,
+                'org.bluez.Device1',
+                null
+            );
+
+            this._bluezPropChangedId = this._bluezProxy.connect('g-properties-changed', (proxy, changed) => {
+                try {
+                    const dict = changed.deepUnpack();
+                    if ('Connected' in dict) {
+                        const isConn = Boolean(dict['Connected']);
+                        if (!isConn) {
+                            this._applyDisconnected('Headphones disconnected');
+                        } else {
+                            this._refreshStatus();
+                        }
+                    }
+                } catch (err) {
+                    console.error(`[RealmeT300] DBus property changed error: ${err.message}`);
+                }
+            });
+        } catch (e) {
+            console.warn(`[RealmeT300] Could not initialize BlueZ DBus proxy: ${e.message}`);
+        }
+    }
+
+    _isBluezDisconnected() {
+        if (!this._bluezProxy) {
+            return false;
+        }
+        try {
+            const prop = this._bluezProxy.get_cached_property('Connected');
+            if (prop && prop.unpack() === false) {
+                return true;
+            }
+        } catch (_) {}
+        return false;
+    }
+
     _applySystemTheme() {
+        if (this._destroyed || !this.menu || !this.menu.box) {
+            return;
+        }
+
         let accent = 'green';
         try {
             accent = this._interfaceSettings.get_string('accent-color') || 'green';
@@ -451,12 +536,22 @@ class RealmeT300Indicator extends PanelMenu.Button {
     async _execPythonInternal(args) {
         return new Promise((resolve, reject) => {
             try {
+                const subCancellable = new Gio.Cancellable();
                 const proc = Gio.Subprocess.new(
                     ['python3', this._scriptPath, ...args, '--json'],
                     Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE
                 );
 
-                proc.communicate_utf8_async(null, this._cancellable, (proc, res) => {
+                const timeoutSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2500, () => {
+                    subCancellable.cancel();
+                    try {
+                        proc.force_exit();
+                    } catch (_) {}
+                    return GLib.SOURCE_REMOVE;
+                });
+
+                proc.communicate_utf8_async(null, subCancellable, (proc, res) => {
+                    GLib.source_remove(timeoutSource);
                     try {
                         const [, stdout, stderr] = proc.communicate_utf8_finish(res);
                         if (stdout && stdout.trim().length > 0) {
@@ -476,62 +571,89 @@ class RealmeT300Indicator extends PanelMenu.Button {
     }
 
     async _refreshStatus() {
+        if (this._destroyed) {
+            return;
+        }
+
+        if (this._isBluezDisconnected()) {
+            this._applyDisconnected('Headphones disconnected');
+            return;
+        }
+
         try {
             const data = await this._execPython([]);
-            this._errorCount = 0;
-            this._latestData = data;
-            this._applyStatus(data);
+            if (!data || !data.connected) {
+                this._applyDisconnected(data ? data.error : 'Not connected');
+            } else {
+                this._errorCount = 0;
+                this._latestData = data;
+                this._applyStatus(data);
+            }
         } catch (e) {
             this._errorCount++;
-            // Require 3 consecutive failures before marking as disconnected
-            // This eliminates momentary "not connected" flashes on transient busy/buffer
-            if (this._errorCount >= 3) {
+            if (this._errorCount >= 2) {
                 this._applyDisconnected(e.message);
             }
         }
     }
 
     async _setNoiseMode(mode) {
+        if (this._isBluezDisconnected()) {
+            return;
+        }
         this._updateNoiseModeUI(mode);
         try {
             const data = await this._execPython(['--anc', mode]);
-            this._errorCount = 0;
-            this._latestData = data;
-            this._applyStatus(data);
+            if (data && data.connected) {
+                this._errorCount = 0;
+                this._latestData = data;
+                this._applyStatus(data);
+            }
         } catch (e) {
             console.error(`[RealmeT300] Error setting ANC mode: ${e.message}`);
         }
     }
 
     async _setEqPreset(preset) {
+        if (this._isBluezDisconnected()) {
+            return;
+        }
         this._updateEqUI(preset);
         try {
             const data = await this._execPython(['--eq', preset]);
-            this._errorCount = 0;
-            this._latestData = data;
-            this._applyStatus(data);
+            if (data && data.connected) {
+                this._errorCount = 0;
+                this._latestData = data;
+                this._applyStatus(data);
+            }
         } catch (e) {
             console.error(`[RealmeT300] Error setting EQ preset: ${e.message}`);
         }
     }
 
     async _runCommand(cmdArgs) {
+        if (this._isBluezDisconnected()) {
+            return;
+        }
         try {
             const data = await this._execPython(cmdArgs);
-            this._errorCount = 0;
-            this._latestData = data;
-            this._applyStatus(data);
+            if (data && data.connected) {
+                this._errorCount = 0;
+                this._latestData = data;
+                this._applyStatus(data);
+            }
         } catch (e) {
             console.error(`[RealmeT300] Command error: ${e.message}`);
         }
     }
 
     _applyStatus(data) {
+        if (this._destroyed) {
+            return;
+        }
+
         if (!data || !data.connected) {
-            this._errorCount++;
-            if (this._errorCount >= 3) {
-                this._applyDisconnected(data ? data.error : 'Not connected');
-            }
+            this._applyDisconnected(data ? data.error : 'Not connected');
             return;
         }
 
@@ -614,6 +736,10 @@ class RealmeT300Indicator extends PanelMenu.Button {
     }
 
     _updatePanelText() {
+        if (this._destroyed) {
+            return;
+        }
+
         const displayMode = this._settings.get_string('panel-display-mode') || 'icon-and-battery';
         const batteryFormat = this._settings.get_string('battery-format') || 'compact';
 
@@ -680,6 +806,10 @@ class RealmeT300Indicator extends PanelMenu.Button {
     }
 
     _applyDisconnected(reason) {
+        if (this._destroyed) {
+            return;
+        }
+
         this._latestData = null;
         this._badge.text = 'Disconnected';
         this._badge.style_class = 't300-badge t300-badge-disconnected';
@@ -703,6 +833,7 @@ class RealmeT300Indicator extends PanelMenu.Button {
     }
 
     destroy() {
+        this._destroyed = true;
         if (this._timeoutId) {
             GLib.source_remove(this._timeoutId);
             this._timeoutId = null;
@@ -734,6 +865,14 @@ class RealmeT300Indicator extends PanelMenu.Button {
         if (this._menuOpenSignalId) {
             this.menu.disconnect(this._menuOpenSignalId);
             this._menuOpenSignalId = null;
+        }
+
+        if (this._bluezProxy) {
+            if (this._bluezPropChangedId) {
+                this._bluezProxy.disconnect(this._bluezPropChangedId);
+                this._bluezPropChangedId = null;
+            }
+            this._bluezProxy = null;
         }
 
         super.destroy();

@@ -49,22 +49,30 @@ FEATURE_DUAL_CONNECT  = 17    # 0x11
 FEATURE_DYNAMIC_BASS  = 29    # 0x1D
 
 # Noise Modes
-NOISE_MODE_TRANSPARENCY = 0x01
-NOISE_MODE_NORMAL       = 0x02
+NOISE_MODE_NORMAL       = 0x01
+NOISE_MODE_TRANSPARENCY = 0x02
 NOISE_MODE_ANC          = 0x08
 
-# EQ Presets
+# EQ Presets (Wire Protocol: 0x00=Balanced, 0x01=Bass Boost+, 0x02=Clear, 0x03=Pure Bass)
+EQ_BALANCED   = 0x00
 EQ_BASS_BOOST = 0x01
-EQ_BALANCED   = 0x02
-EQ_CLEAR      = 0x04
-EQ_PURE_BASS  = 0x08
+EQ_CLEAR      = 0x02
+EQ_PURE_BASS  = 0x03
 
 EQ_NAMES = {
+    EQ_BALANCED:   "Balanced",
     EQ_BASS_BOOST: "Bass Boost+",
-    EQ_BALANCED:   "Balanced (Dynamic)",
-    EQ_CLEAR:      "Clear Vocals (Bright)",
+    EQ_CLEAR:      "Clear",
     EQ_PURE_BASS:  "Pure Bass"
 }
+
+
+def is_device_connected(mac):
+    try:
+        out = subprocess.check_output(["bluetoothctl", "info", mac], text=True, stderr=subprocess.DEVNULL)
+        return "Connected: yes" in out
+    except Exception:
+        return True
 
 
 def find_device_mac():
@@ -123,21 +131,23 @@ class RealmeT300:
         self._save_state()
         return True
 
-    def connect(self, retries=2):
+    def connect(self, retries=3):
         if self.sock:
             return
+        if not is_device_connected(self.mac):
+            raise ConnectionError(f"Device {self.mac} is not connected via Bluetooth")
         last_err = None
         for attempt in range(retries):
             try:
                 self.sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
-                self.sock.settimeout(1.5)
+                self.sock.settimeout(1.2)
                 self.sock.connect((self.mac, self.channel))
                 return
             except Exception as e:
                 last_err = e
                 self.close()
                 if attempt < retries - 1:
-                    time.sleep(0.12)
+                    time.sleep(0.18)
         if last_err:
             raise last_err
 
@@ -508,6 +518,13 @@ def main():
         action_args = [args.anc, args.gamemode, args.eq, args.spatial, args.boost, args.find, args.monitor, args.status]
         if not any(action_args):
             sys.exit(0)
+
+    if not is_device_connected(args.mac):
+        if args.json:
+            print(json.dumps({"connected": False, "mac": args.mac, "error": "Device is not connected via Bluetooth"}))
+            sys.exit(0)
+        print(f"[!] Earbuds [{args.mac}] are not connected via Bluetooth.")
+        sys.exit(1)
 
     try:
         controller.connect()
