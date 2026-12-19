@@ -1,228 +1,476 @@
 /* Realme Buds T300 GNOME Extension Stylesheet
-   Modern Libadwaita / GNOME 48 Design - Ultra-Compact, Minimal, No Emojis */
+   GNOME 48 Libadwaita / Quick Settings Design — Dynamic Accent & Light/Dark Sync */
 
-/* --- Top Bar Panel --- */
+/* --- Top Bar Panel Indicator --- */
 .t300-panel-box {
-    spacing: 5px;
+    spacing: 6px;
 }
 
 .t300-panel-label {
-    font-size: 10pt;
-    font-weight: 500;
+    font-size: 9.5pt;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
     letter-spacing: 0.1px;
 }
 
-/* --- Header Section (Compact) --- */
-.t300-header-box {
-    spacing: 6px;
-    padding: 1px 4px 2px 4px;
+/* --- Popup Container Overrides --- */
+.t300-flat-item {
+    padding: 0 !important;
+    margin: 0 !important;
+    background-color: transparent !important;
+    min-height: 0 !important;
 }
 
-.t300-title {
-    font-weight: 700;
-    font-size: 10.5pt;
-    letter-spacing: -0.2px;
+.t300-flat-item:hover,
+.t300-flat-item:focus {
+    background-color: transparent !important;
 }
 
-.t300-badge {
-    padding: 1px 6px;
-    border-radius: 999px;
-    font-size: 8pt;
-    font-weight: 600;
-}
-
-.t300-badge-disconnected {
-    background-color: rgba(154, 153, 150, 0.18);
-    color: #9a9996;
-}
-
-.t300-icon-btn {
-    border-radius: 999px;
-    padding: 3px 6px;
-    background-color: transparent;
-    color: #deddda;
-    transition: all 120ms ease;
-}
-
-.t300-icon-btn StIcon {
-    color: #deddda;
-}
-
-.t300-icon-btn:hover {
-    background-color: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-}
-
-.t300-icon-btn:hover StIcon {
-    color: #ffffff;
-}
-
-.theme-light .t300-icon-btn:hover {
-    background-color: rgba(0, 0, 0, 0.10);
-    color: #101010;
-}
-
-.theme-light .t300-icon-btn:hover StIcon {
-    color: #101010;
-}
-
-/* --- Battery Dashboard Card (Compact, Deep White Live / Dull Cached) --- */
-.t300-card {
-    background-color: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    padding: 6px 10px;
-    margin: 2px 4px;
-    spacing: 3px;
-}
-
-.theme-light .t300-card {
-    background-color: rgba(0, 0, 0, 0.04);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.t300-battery-row {
+.t300-root {
+    width: 348px;
+    min-width: 348px;
+    padding: 6px 8px 4px 8px;
     spacing: 8px;
 }
 
-.t300-battery-item {
+/* --- 1. Hero Header Card --- */
+.t300-hero-card {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    padding: 10px 12px;
+    spacing: 10px;
+}
+
+.theme-light .t300-hero-card {
+    background-color: rgba(0, 0, 0, 0.045);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.t300-hero-art-wrap {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.05);
+    padding: 2px;
+}
+
+.theme-light .t300-hero-art-wrap {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.t300-hero-text-col {
     spacing: 2px;
-    padding: 1px 0;
 }
 
-.t300-battery-icon-row {
-    spacing: 4px;
-}
-
-.t300-battery-title {
-    font-size: 8pt;
-    color: #9a9996;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-/* Deep White Live Battery Value */
-.t300-battery-val {
-    font-size: 11.5pt;
+.t300-title {
+    font-size: 11pt;
     font-weight: 700;
     color: #ffffff;
+    letter-spacing: -0.2px;
 }
 
-.theme-light .t300-battery-val {
-    color: #101010;
+.theme-light .t300-title {
+    color: #161616;
 }
 
-/* Dull / Faded Cached Battery Value (Case Closed) */
-.t300-battery-val-dull {
-    font-size: 11.5pt;
+.t300-status-row {
+    spacing: 6px;
+}
+
+.t300-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.30);
+}
+
+.theme-light .t300-status-dot {
+    background-color: rgba(0, 0, 0, 0.28);
+}
+
+.t300-status-text {
+    font-size: 8.5pt;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.40);
+    color: rgba(255, 255, 255, 0.65);
 }
 
-.theme-light .t300-battery-val-dull {
-    color: rgba(0, 0, 0, 0.38);
+.theme-light .t300-status-text {
+    color: rgba(0, 0, 0, 0.62);
 }
 
-.t300-footnote {
-    font-size: 7.5pt;
-    color: #9a9996;
-    margin-top: 1px;
+.t300-header-actions {
+    spacing: 6px;
 }
 
-/* --- Section Labels (Compact) --- */
-.t300-section-label {
-    font-size: 7.5pt;
-    font-weight: 600;
-    color: #9a9996;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    padding: 3px 6px 1px 6px;
-}
-
-/* --- Segmented Buttons (ANC & EQ) (Compact) --- */
-.t300-btn-row {
-    spacing: 4px;
-    padding: 1px 4px 2px 4px;
-}
-
-.t300-btn {
-    border-radius: 6px;
-    padding: 4px 8px;
-    background-color: rgba(255, 255, 255, 0.07);
+.t300-circle-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     color: #deddda;
-    font-size: 9pt;
-    font-weight: 500;
-    transition: all 120ms ease;
-    border: 1px solid transparent;
 }
 
-.theme-light .t300-btn {
-    background-color: rgba(0, 0, 0, 0.06);
-    color: #3d3d3d;
-}
-
-.t300-btn:hover {
-    background-color: rgba(255, 255, 255, 0.14);
+.t300-circle-btn:hover {
+    background-color: rgba(255, 255, 255, 0.16);
     color: #ffffff;
 }
 
-.theme-light .t300-btn:hover {
+.theme-light .t300-circle-btn {
+    background-color: rgba(0, 0, 0, 0.06);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    color: #2e2e2e;
+}
+
+.theme-light .t300-circle-btn:hover {
     background-color: rgba(0, 0, 0, 0.12);
     color: #101010;
 }
 
-.t300-btn.active {
+/* --- 2. Battery Mini Cards (Left / Right / Case) --- */
+.t300-battery-section {
+    spacing: 4px;
+}
+
+.t300-battery-grid {
+    spacing: 6px;
+}
+
+.t300-bat-card {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 13px;
+    padding: 8px 10px 9px 10px;
+    spacing: 4px;
+}
+
+.theme-light .t300-bat-card {
+    background-color: rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(0, 0, 0, 0.075);
+}
+
+.t300-bat-top-row {
+    spacing: 4px;
+}
+
+.t300-bat-label {
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.58);
+}
+
+.theme-light .t300-bat-label {
+    color: rgba(0, 0, 0, 0.55);
+}
+
+.t300-bat-icon {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.theme-light .t300-bat-icon {
+    color: rgba(0, 0, 0, 0.65);
+}
+
+.t300-bat-val {
+    font-size: 13pt;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+}
+
+.theme-light .t300-bat-val {
+    color: #141414;
+}
+
+.t300-bat-val-dull {
+    font-size: 13pt;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.42);
+}
+
+.theme-light .t300-bat-val-dull {
+    color: rgba(0, 0, 0, 0.38);
+}
+
+.t300-bat-track {
+    width: 82px;
+    height: 4px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+.theme-light .t300-bat-track {
+    background-color: rgba(0, 0, 0, 0.10);
+}
+
+.t300-bat-fill {
+    height: 4px;
+    border-radius: 999px;
+    background-color: #3a944a;
+}
+
+.t300-bat-fill-low {
+    background-color: #e01b24 !important;
+}
+
+.t300-bat-fill-dull {
+    opacity: 0.45;
+}
+
+.t300-footnote {
+    font-size: 7.5pt;
+    color: rgba(255, 255, 255, 0.48);
+    padding: 0 2px;
+}
+
+.theme-light .t300-footnote {
+    color: rgba(0, 0, 0, 0.50);
+}
+
+/* --- Section Wrapper & Labels --- */
+.t300-controls-wrap {
+    spacing: 8px;
+}
+
+.t300-controls-disabled {
+    opacity: 0.42;
+}
+
+.t300-section-block {
+    spacing: 5px;
+}
+
+.t300-section-header {
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: rgba(255, 255, 255, 0.52);
+    padding: 0 3px;
+}
+
+.theme-light .t300-section-header {
+    color: rgba(0, 0, 0, 0.52);
+}
+
+/* --- 3. Noise Control Segmented Pill Track --- */
+.t300-segmented-track {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 4px;
+    spacing: 4px;
+}
+
+.theme-light .t300-segmented-track {
+    background-color: rgba(0, 0, 0, 0.045);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.t300-seg-btn {
+    border-radius: 10px;
+    padding: 7px 6px;
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 8.5pt;
+    font-weight: 600;
+}
+
+.t300-seg-btn-inner {
+    spacing: 5px;
+}
+
+.theme-light .t300-seg-btn {
+    color: rgba(0, 0, 0, 0.75);
+}
+
+.t300-seg-btn:hover {
+    background-color: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+}
+
+.theme-light .t300-seg-btn:hover {
+    background-color: rgba(0, 0, 0, 0.07);
+    color: #101010;
+}
+
+.t300-seg-btn.active {
     color: #ffffff;
     font-weight: 700;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
-.t300-eq-grid {
-    spacing: 4px;
-    padding: 1px 4px 2px 4px;
+/* --- 4. Sound Profile 2x2 EQ Grid --- */
+.t300-grid-col {
+    spacing: 6px;
 }
 
-/* --- Compact Popup Items --- */
-.t300-compact-item {
-    padding-top: 3px !important;
-    padding-bottom: 3px !important;
-    min-height: 28px !important;
+.t300-grid-row {
+    spacing: 6px;
 }
 
-/* --- Dynamic GNOME Accent Colors --- */
-/* Green (Default for user) */
-.accent-green .t300-btn.active { background-color: #3a944a; }
-.accent-green .t300-badge-connected { background-color: rgba(58, 148, 74, 0.22); color: #57e389; }
+.t300-eq-card {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 13px;
+    padding: 8px 10px;
+    color: rgba(255, 255, 255, 0.85);
+}
 
-/* Blue */
-.accent-blue .t300-btn.active { background-color: #3584e4; }
-.accent-blue .t300-badge-connected { background-color: rgba(53, 132, 228, 0.22); color: #78aeed; }
+.theme-light .t300-eq-card {
+    background-color: rgba(0, 0, 0, 0.045);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    color: rgba(0, 0, 0, 0.82);
+}
 
-/* Teal */
-.accent-teal .t300-btn.active { background-color: #2190a4; }
-.accent-teal .t300-badge-connected { background-color: rgba(33, 144, 164, 0.22); color: #5bc4d6; }
+.t300-eq-card:hover {
+    background-color: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+}
 
-/* Yellow */
-.accent-yellow .t300-btn.active { background-color: #c88800; }
-.accent-yellow .t300-badge-connected { background-color: rgba(200, 136, 0, 0.22); color: #f6d32d; }
+.theme-light .t300-eq-card:hover {
+    background-color: rgba(0, 0, 0, 0.09);
+    color: #101010;
+}
 
-/* Orange */
-.accent-orange .t300-btn.active { background-color: #ed5b00; }
-.accent-orange .t300-badge-connected { background-color: rgba(237, 91, 0, 0.22); color: #ff7800; }
+.t300-eq-card.active {
+    color: #ffffff;
+    border-color: transparent;
+}
 
-/* Red */
-.accent-red .t300-btn.active { background-color: #e62d42; }
-.accent-red .t300-badge-connected { background-color: rgba(230, 45, 66, 0.22); color: #f66151; }
+.t300-pill-inner {
+    spacing: 9px;
+}
 
-/* Pink */
-.accent-pink .t300-btn.active { background-color: #d56199; }
-.accent-pink .t300-badge-connected { background-color: rgba(213, 97, 153, 0.22); color: #dc8add; }
+.t300-pill-text-col {
+    spacing: 1px;
+}
 
-/* Purple */
-.accent-purple .t300-btn.active { background-color: #9141ac; }
-.accent-purple .t300-badge-connected { background-color: rgba(145, 65, 172, 0.22); color: #c061cb; }
+.t300-pill-title {
+    font-size: 9pt;
+    font-weight: 700;
+}
 
-/* Slate */
-.accent-slate .t300-btn.active { background-color: #627284; }
-.accent-slate .t300-badge-connected { background-color: rgba(98, 114, 132, 0.22); color: #9a9996; }
+.t300-pill-sub {
+    font-size: 7.5pt;
+    opacity: 0.72;
+}
+
+/* --- 5. GNOME Quick Settings 2x2 Feature Toggles --- */
+.t300-feature-pill {
+    background-color: rgba(255, 255, 255, 0.065);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 9px 11px;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.theme-light .t300-feature-pill {
+    background-color: rgba(0, 0, 0, 0.05);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    color: rgba(0, 0, 0, 0.84);
+}
+
+.t300-feature-pill:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.theme-light .t300-feature-pill:hover {
+    background-color: rgba(0, 0, 0, 0.10);
+    color: #101010;
+}
+
+.t300-feature-pill.active {
+    color: #ffffff;
+    border-color: transparent;
+}
+
+.t300-feature-pill.ringing {
+    background-color: #e66100 !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+}
+
+/* --- 6. Footer Info Drawer --- */
+.t300-footer-sep {
+    margin: 2px 8px;
+}
+
+.t300-diag-item {
+    border-radius: 10px;
+    margin: 0 4px;
+    font-size: 9pt;
+}
+
+/* --- Dynamic GNOME Accent Palettes --- */
+.accent-green .t300-seg-btn.active,
+.accent-green .t300-eq-card.active,
+.accent-green .t300-feature-pill.active,
+.accent-green .t300-bat-fill { background-color: #3a944a; }
+.accent-green .t300-status-dot.online { background-color: #57e389; }
+.accent-green .t300-status-text.online { color: #57e389; }
+
+.accent-blue .t300-seg-btn.active,
+.accent-blue .t300-eq-card.active,
+.accent-blue .t300-feature-pill.active,
+.accent-blue .t300-bat-fill { background-color: #3584e4; }
+.accent-blue .t300-status-dot.online { background-color: #78aeed; }
+.accent-blue .t300-status-text.online { color: #78aeed; }
+
+.accent-teal .t300-seg-btn.active,
+.accent-teal .t300-eq-card.active,
+.accent-teal .t300-feature-pill.active,
+.accent-teal .t300-bat-fill { background-color: #2190a4; }
+.accent-teal .t300-status-dot.online { background-color: #5bc4d6; }
+.accent-teal .t300-status-text.online { color: #5bc4d6; }
+
+.accent-yellow .t300-seg-btn.active,
+.accent-yellow .t300-eq-card.active,
+.accent-yellow .t300-feature-pill.active,
+.accent-yellow .t300-bat-fill { background-color: #c88800; }
+.accent-yellow .t300-status-dot.online { background-color: #f6d32d; }
+.accent-yellow .t300-status-text.online { color: #f6d32d; }
+
+.accent-orange .t300-seg-btn.active,
+.accent-orange .t300-eq-card.active,
+.accent-orange .t300-feature-pill.active,
+.accent-orange .t300-bat-fill { background-color: #ed5b00; }
+.accent-orange .t300-status-dot.online { background-color: #ff9a52; }
+.accent-orange .t300-status-text.online { color: #ff9a52; }
+
+.accent-red .t300-seg-btn.active,
+.accent-red .t300-eq-card.active,
+.accent-red .t300-feature-pill.active,
+.accent-red .t300-bat-fill { background-color: #e62d42; }
+.accent-red .t300-status-dot.online { background-color: #f66151; }
+.accent-red .t300-status-text.online { color: #f66151; }
+
+.accent-pink .t300-seg-btn.active,
+.accent-pink .t300-eq-card.active,
+.accent-pink .t300-feature-pill.active,
+.accent-pink .t300-bat-fill { background-color: #d56199; }
+.accent-pink .t300-status-dot.online { background-color: #ea9bc2; }
+.accent-pink .t300-status-text.online { color: #ea9bc2; }
+
+.accent-purple .t300-seg-btn.active,
+.accent-purple .t300-eq-card.active,
+.accent-purple .t300-feature-pill.active,
+.accent-purple .t300-bat-fill { background-color: #9141ac; }
+.accent-purple .t300-status-dot.online { background-color: #c061cb; }
+.accent-purple .t300-status-text.online { color: #c061cb; }
+
+.accent-slate .t300-seg-btn.active,
+.accent-slate .t300-eq-card.active,
+.accent-slate .t300-feature-pill.active,
+.accent-slate .t300-bat-fill { background-color: #627284; }
+.accent-slate .t300-status-dot.online { background-color: #99c1f1; }
+.accent-slate .t300-status-text.online { color: #99c1f1; }
+
+/* Light theme darker text contrast for online accent text */
+.theme-light .t300-status-text.online {
+    color: #2e3436;
+}
