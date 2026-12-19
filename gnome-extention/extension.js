@@ -2,8 +2,8 @@
  * Realme Buds T300 Controller & Monitor GNOME Extension
  * Compatible with GNOME Shell 45+ (including 46, 47, 48)
  *
- * Reverse-engineered Bluetooth controller for Realme Buds T300 earbuds.
- * Modern GNOME 48 Quick Settings / Libadwaita design with dynamic accent sync.
+ * UI modeled directly on the Android companion app's home screen UX:
+ * Hero + Aura -> L/R/C Compact Battery Strip -> Noise Control Circles -> Sound Effects -> Other.
  */
 
 import Clutter from 'gi://Clutter';
@@ -18,20 +18,19 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 const ANC_MODES = [
-    { id: 'anc', label: 'ANC', icon: 't300-anc-symbolic.svg' },
+    { id: 'anc', label: 'Noise cancellation', icon: 't300-anc-symbolic.svg' },
     { id: 'normal', label: 'Off', icon: 't300-off-symbolic.svg' },
     { id: 'transparency', label: 'Transparency', icon: 't300-transp-symbolic.svg' }
 ];
 
 const EQ_PRESETS = [
-    { id: 'pure', label: 'Pure Bass', subtitle: 'Deep sub-bass' },
-    { id: 'bass', label: 'Bass Boost+', subtitle: 'Warm punch' },
-    { id: 'balanced', label: 'Balanced', subtitle: 'Natural studio' },
-    { id: 'clear', label: 'Clear', subtitle: 'Crisp vocals' }
+    { id: 'pure', label: 'Pure Bass' },
+    { id: 'bass', label: 'Bass Boost+' },
+    { id: 'balanced', label: 'Balanced' },
+    { id: 'clear', label: 'Clear Bass' }
 ];
 
 const EQ_LABEL_MAP = Object.fromEntries(EQ_PRESETS.map(p => [p.id, p.label]));
-const TRACK_WIDTH_PX = 82;
 
 function getBatteryIcon(level, charging) {
     if (level === undefined || level === null || level < 0) {
@@ -55,12 +54,13 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this._scriptPath = this._locateControllerScript();
         this._cancellable = new Gio.Cancellable();
         this._timeoutId = null;
-        this._syncingToggles = false;
         this._ringing = false;
         this._volumeBoost = false;
         this._gameMode = false;
         this._spatialAudio = false;
         this._isConnected = false;
+        this._eqExpanded = false;
+        this._detailsExpanded = false;
         this._latestData = null;
         this._errorCount = 0;
         this._destroyed = false;
@@ -106,12 +106,13 @@ class RealmeT300Indicator extends PanelMenu.Button {
         return null;
     }
 
-    _createIcon(filename, fallbackSymbolic, size) {
+    _createIcon(filename, fallbackSymbolic, size, styleClass = null) {
         const gicon = this._assetIcon(filename);
-        if (gicon) {
-            return new St.Icon({ gicon, icon_size: size });
+        const params = gicon ? { gicon, icon_size: size } : { icon_name: fallbackSymbolic, icon_size: size };
+        if (styleClass) {
+            params.style_class = styleClass;
         }
-        return new St.Icon({ icon_name: fallbackSymbolic, icon_size: size });
+        return new St.Icon(params);
     }
 
     _locateControllerScript() {
@@ -192,22 +193,16 @@ class RealmeT300Indicator extends PanelMenu.Button {
     }
 
     _isBluezDisconnected() {
-        if (!this._bluezProxy) {
-            return false;
-        }
+        if (!this._bluezProxy) return false;
         try {
             const prop = this._bluezProxy.get_cached_property('Connected');
-            if (prop && prop.unpack() === false) {
-                return true;
-            }
+            if (prop && prop.unpack() === false) return true;
         } catch (_) {}
         return false;
     }
 
     _applySystemTheme() {
-        if (this._destroyed || !this.menu || !this.menu.box) {
-            return;
-        }
+        if (this._destroyed || !this.menu || !this.menu.box) return;
 
         let accent = 'green';
         try {
@@ -271,428 +266,523 @@ class RealmeT300Indicator extends PanelMenu.Button {
         const containerItem = new PopupMenu.PopupBaseMenuItem({ reactive: false, can_focus: false });
         containerItem.add_style_class_name('t300-flat-item');
 
+        const scroll = new St.ScrollView({
+            style_class: 't300-scroll',
+            hscrollbar_policy: St.PolicyType.NEVER,
+            vscrollbar_policy: St.PolicyType.AUTOMATIC,
+            overlay_scrollbars: true,
+            x_expand: true
+        });
+
         const root = new St.BoxLayout({
             style_class: 't300-root',
             vertical: true,
             x_expand: true
         });
 
-        // --- 1. Hero Header Card ---
-        const heroCard = new St.BoxLayout({
-            style_class: 't300-hero-card',
+        // --- 1. Top Bar (Title + Status + Refresh/Prefs) ---
+        const topBar = new St.BoxLayout({
+            style_class: 't300-topbar',
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER
         });
 
-        const artWrap = new St.Bin({
-            style_class: 't300-hero-art-wrap',
-            y_align: Clutter.ActorAlign.CENTER
-        });
-        artWrap.set_child(this._createIcon('buds-t300.png', 'audio-headphones-symbolic', 40));
-        heroCard.add_child(artWrap);
-
-        const titleCol = new St.BoxLayout({
-            style_class: 't300-hero-text-col',
+        const topTextCol = new St.BoxLayout({
+            style_class: 't300-topbar-text',
             vertical: true,
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER
         });
-        titleCol.add_child(new St.Label({
+        topTextCol.add_child(new St.Label({
             text: 'realme Buds T300',
-            style_class: 't300-title'
+            style_class: 't300-app-title'
         }));
-
-        const statusRow = new St.BoxLayout({
-            style_class: 't300-status-row',
-            y_align: Clutter.ActorAlign.CENTER
-        });
-        this._statusDot = new St.Widget({
-            style_class: 't300-status-dot',
-            y_align: Clutter.ActorAlign.CENTER
-        });
-        statusRow.add_child(this._statusDot);
-
         this._statusLabel = new St.Label({
             text: 'Checking connection...',
-            style_class: 't300-status-text',
-            y_align: Clutter.ActorAlign.CENTER
+            style_class: 't300-app-subtitle'
         });
-        statusRow.add_child(this._statusLabel);
-        titleCol.add_child(statusRow);
-        heroCard.add_child(titleCol);
+        topTextCol.add_child(this._statusLabel);
+        topBar.add_child(topTextCol);
 
-        const actionsBox = new St.BoxLayout({
-            style_class: 't300-header-actions',
+        const topActions = new St.BoxLayout({
+            style_class: 't300-topbar-actions',
             y_align: Clutter.ActorAlign.CENTER
         });
 
         const refreshBtn = new St.Button({
-            style_class: 't300-circle-btn',
+            style_class: 't300-icon-action',
             can_focus: true,
             reactive: true
         });
-        refreshBtn.set_child(new St.Icon({ icon_name: 'view-refresh-symbolic', icon_size: 14 }));
+        refreshBtn.set_child(new St.Icon({ icon_name: 'view-refresh-symbolic', icon_size: 15 }));
         refreshBtn.connect('clicked', () => {
-            this._statusLabel.text = 'Syncing...';
+            this._statusLabel.text = 'Connecting...';
             this._refreshStatus();
         });
-        actionsBox.add_child(refreshBtn);
+        topActions.add_child(refreshBtn);
 
         const prefsBtn = new St.Button({
-            style_class: 't300-circle-btn',
+            style_class: 't300-icon-action',
             can_focus: true,
             reactive: true
         });
-        prefsBtn.set_child(new St.Icon({ icon_name: 'preferences-system-symbolic', icon_size: 14 }));
+        prefsBtn.set_child(new St.Icon({ icon_name: 'preferences-system-symbolic', icon_size: 15 }));
         prefsBtn.connect('clicked', () => {
             this.menu.close();
             if (this._openPreferencesFn) {
                 this._openPreferencesFn();
             }
         });
-        actionsBox.add_child(prefsBtn);
+        topActions.add_child(prefsBtn);
 
-        heroCard.add_child(actionsBox);
-        root.add_child(heroCard);
+        topBar.add_child(topActions);
+        root.add_child(topBar);
 
-        // --- 2. Battery Mini Cards (Left / Right / Case) ---
-        const batterySection = new St.BoxLayout({
-            style_class: 't300-battery-section',
+        // --- 2. Hero Product Image + Ambient Aura + Compact L/R/C Strip ---
+        const heroBlock = new St.BoxLayout({
+            style_class: 't300-hero-block',
             vertical: true,
-            x_expand: true
+            x_expand: true,
+            x_align: Clutter.ActorAlign.CENTER
         });
 
-        const batteryGrid = new St.BoxLayout({
-            style_class: 't300-battery-grid',
-            x_expand: true
+        this._heroAuraOuter = new St.Bin({
+            style_class: 't300-hero-aura-outer',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        this._heroAuraInner = new St.Bin({
+            style_class: 't300-hero-aura-inner',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        this._heroImage = this._createIcon('buds-t300.png', 'audio-headphones-symbolic', 92);
+        this._heroAuraInner.set_child(this._heroImage);
+        this._heroAuraOuter.set_child(this._heroAuraInner);
+        heroBlock.add_child(this._heroAuraOuter);
+
+        const batteryStrip = new St.BoxLayout({
+            style_class: 't300-battery-strip',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER
         });
 
-        const leftCard = this._createBatteryCard('Left', 'battery-level-80-symbolic');
-        this._leftIcon = leftCard.icon;
-        this._leftVal = leftCard.val;
-        this._leftFill = leftCard.fill;
-        batteryGrid.add_child(leftCard.card);
+        const leftBadge = this._createBatteryBadge('L', 'battery-level-80-symbolic');
+        this._leftBadgeBox = leftBadge.box;
+        this._leftIcon = leftBadge.icon;
+        this._leftVal = leftBadge.val;
+        batteryStrip.add_child(leftBadge.box);
 
-        const rightCard = this._createBatteryCard('Right', 'battery-level-80-symbolic');
-        this._rightIcon = rightCard.icon;
-        this._rightVal = rightCard.val;
-        this._rightFill = rightCard.fill;
-        batteryGrid.add_child(rightCard.card);
+        const rightBadge = this._createBatteryBadge('R', 'battery-level-80-symbolic');
+        this._rightBadgeBox = rightBadge.box;
+        this._rightIcon = rightBadge.icon;
+        this._rightVal = rightBadge.val;
+        batteryStrip.add_child(rightBadge.box);
 
-        const caseCard = this._createBatteryCard('Case', 't300-case-symbolic', true);
-        this._caseIcon = caseCard.icon;
-        this._caseVal = caseCard.val;
-        this._caseFill = caseCard.fill;
-        batteryGrid.add_child(caseCard.card);
+        const caseBadge = this._createBatteryBadge('C', 'battery-level-20-symbolic');
+        this._caseBadgeBox = caseBadge.box;
+        this._caseIcon = caseBadge.icon;
+        this._caseVal = caseBadge.val;
+        batteryStrip.add_child(caseBadge.box);
 
-        batterySection.add_child(batteryGrid);
+        heroBlock.add_child(batteryStrip);
 
         this._caseFootnote = new St.Label({
             text: 'Checking earbuds...',
             style_class: 't300-footnote',
-            x_align: Clutter.ActorAlign.START
+            x_align: Clutter.ActorAlign.CENTER
         });
-        batterySection.add_child(this._caseFootnote);
-        root.add_child(batterySection);
+        heroBlock.add_child(this._caseFootnote);
+        root.add_child(heroBlock);
 
-        // --- Controls Wrapper (automatically dimmed & locked when disconnected) ---
+        // --- Controls Wrapper (locked & dimmed when disconnected) ---
         this._controlsBox = new St.BoxLayout({
             style_class: 't300-controls-wrap',
             vertical: true,
             x_expand: true
         });
 
-        // --- 3. Noise Control Segmented Bar ---
-        const ancSection = this._createSectionBlock('Noise Control');
-        const ancTrack = new St.BoxLayout({
-            style_class: 't300-segmented-track',
+        // --- 3. Noise control Card (3 Circular Icon Buttons) ---
+        const noiseCard = new St.BoxLayout({
+            style_class: 't300-stock-card',
+            vertical: true,
+            x_expand: true
+        });
+        noiseCard.add_child(new St.Label({
+            text: 'Noise control',
+            style_class: 't300-card-title'
+        }));
+
+        const circlesRow = new St.BoxLayout({
+            style_class: 't300-anc-circles-row',
             x_expand: true
         });
 
         this._ancButtons = {};
+        this._ancLabels = {};
         for (const mode of ANC_MODES) {
-            const btn = new St.Button({
-                style_class: 't300-seg-btn',
+            const col = new St.BoxLayout({
+                style_class: 't300-anc-item',
+                vertical: true,
                 x_expand: true,
+                x_align: Clutter.ActorAlign.CENTER
+            });
+
+            const circleBtn = new St.Button({
+                style_class: 't300-anc-circle-btn',
                 can_focus: true,
-                reactive: true
+                reactive: true,
+                x_align: Clutter.ActorAlign.CENTER
             });
-            const inner = new St.BoxLayout({
-                style_class: 't300-seg-btn-inner',
-                x_align: Clutter.ActorAlign.CENTER,
-                y_align: Clutter.ActorAlign.CENTER
-            });
-            inner.add_child(this._createIcon(mode.icon, 'audio-headphones-symbolic', 14));
-            inner.add_child(new St.Label({
+            circleBtn.set_child(this._createIcon(mode.icon, 'audio-headphones-symbolic', 20));
+            circleBtn.connect('clicked', () => this._setNoiseMode(mode.id));
+
+            const lbl = new St.Label({
                 text: mode.label,
-                y_align: Clutter.ActorAlign.CENTER
-            }));
-            btn.set_child(inner);
-            btn.connect('clicked', () => this._setNoiseMode(mode.id));
-            this._ancButtons[mode.id] = btn;
-            ancTrack.add_child(btn);
+                style_class: 't300-anc-label',
+                x_align: Clutter.ActorAlign.CENTER
+            });
+
+            col.add_child(circleBtn);
+            col.add_child(lbl);
+            circlesRow.add_child(col);
+
+            this._ancButtons[mode.id] = circleBtn;
+            this._ancLabels[mode.id] = lbl;
         }
-        ancSection.add_child(ancTrack);
-        this._controlsBox.add_child(ancSection);
+        noiseCard.add_child(circlesRow);
+        this._controlsBox.add_child(noiseCard);
 
-        // --- 4. Sound Profile 2x2 Grid ---
-        const eqSection = this._createSectionBlock('Sound Profile');
-        const eqGrid = new St.BoxLayout({
-            style_class: 't300-grid-col',
+        // --- 4. Sound effects Card (EQ mode >, Spatial Audio, Volume enhancer) ---
+        const soundCard = new St.BoxLayout({
+            style_class: 't300-stock-card',
             vertical: true,
             x_expand: true
         });
-
-        this._eqButtons = {};
-        for (let r = 0; r < EQ_PRESETS.length; r += 2) {
-            const row = new St.BoxLayout({ style_class: 't300-grid-row', x_expand: true });
-            for (const preset of EQ_PRESETS.slice(r, r + 2)) {
-                const btn = this._createTwoLinePill(
-                    't300-eq-symbolic.svg',
-                    'multimedia-volume-control-symbolic',
-                    preset.label,
-                    preset.subtitle,
-                    't300-eq-card'
-                );
-                btn.connect('clicked', () => this._setEqPreset(preset.id));
-                this._eqButtons[preset.id] = btn;
-                row.add_child(btn);
-            }
-            eqGrid.add_child(row);
-        }
-        eqSection.add_child(eqGrid);
-        this._controlsBox.add_child(eqSection);
-
-        // --- 5. Features 2x2 Quick Settings Grid ---
-        const featSection = this._createSectionBlock('Quick Controls');
-        const featGrid = new St.BoxLayout({
-            style_class: 't300-grid-col',
-            vertical: true,
-            x_expand: true
-        });
-
-        const featRow1 = new St.BoxLayout({ style_class: 't300-grid-row', x_expand: true });
-        this._gamePill = this._createTwoLinePill(
-            't300-game-symbolic.svg',
-            'input-gaming-symbolic',
-            'Game Mode',
-            'Low latency',
-            't300-feature-pill'
-        );
-        this._gamePill.connect('clicked', () => {
-            if (!this._isConnected) return;
-            this._gameMode = !this._gameMode;
-            this._setPillActive(this._gamePill, this._gameMode);
-            this._runCommand(['--gamemode', this._gameMode ? 'on' : 'off']);
-        });
-        featRow1.add_child(this._gamePill);
-
-        this._spatialPill = this._createTwoLinePill(
-            't300-spatial-symbolic.svg',
-            'audio-speakers-symbolic',
-            'Spatial 3D',
-            '360° surround',
-            't300-feature-pill'
-        );
-        this._spatialPill.connect('clicked', () => {
-            if (!this._isConnected) return;
-            this._spatialAudio = !this._spatialAudio;
-            this._setPillActive(this._spatialPill, this._spatialAudio);
-            this._runCommand(['--spatial', this._spatialAudio ? 'on' : 'off']);
-        });
-        featRow1.add_child(this._spatialPill);
-        featGrid.add_child(featRow1);
-
-        const featRow2 = new St.BoxLayout({ style_class: 't300-grid-row', x_expand: true });
-        this._boostPill = this._createTwoLinePill(
-            't300-boost-symbolic.svg',
-            'audio-volume-high-symbolic',
-            'Volume Boost',
-            'Extra gain',
-            't300-feature-pill'
-        );
-        this._boostPill.connect('clicked', () => {
-            if (!this._isConnected) return;
-            this._volumeBoost = !this._volumeBoost;
-            this._setPillActive(this._boostPill, this._volumeBoost);
-            this._runCommand(['--boost', this._volumeBoost ? 'on' : 'off']);
-        });
-        featRow2.add_child(this._boostPill);
-
-        this._findPill = this._createTwoLinePill(
-            't300-find-symbolic.svg',
-            'preferences-desktop-notifications-symbolic',
-            'Find Buds',
-            'Tap to ring',
-            't300-feature-pill'
-        );
-        this._findPill.connect('clicked', () => {
-            if (!this._isConnected) return;
-            this._ringing = !this._ringing;
-            this._updateFindPillUI();
-            this._runCommand(['--find', this._ringing ? 'on' : 'off']);
-        });
-        featRow2.add_child(this._findPill);
-        featGrid.add_child(featRow2);
-
-        featSection.add_child(featGrid);
-        this._controlsBox.add_child(featSection);
-
-        root.add_child(this._controlsBox);
-        containerItem.add_child(root);
-        this.menu.addMenuItem(containerItem);
-
-        // --- 6. Footer Device & Firmware Drawer ---
-        const sep = new PopupMenu.PopupSeparatorMenuItem();
-        sep.add_style_class_name('t300-footer-sep');
-        this.menu.addMenuItem(sep);
-
-        this._diagSubmenu = new PopupMenu.PopupSubMenuMenuItem('Device & Firmware');
-        this._diagSubmenu.add_style_class_name('t300-diag-item');
-        this._fwLeftLabel = new PopupMenu.PopupMenuItem('Left Earbud FW: --', { reactive: false });
-        this._fwRightLabel = new PopupMenu.PopupMenuItem('Right Earbud FW: --', { reactive: false });
-        this._fwCaseLabel = new PopupMenu.PopupMenuItem('Case Version: --', { reactive: false });
-        this._macLabel = new PopupMenu.PopupMenuItem('Bluetooth MAC: --', { reactive: false });
-        this._updatedLabel = new PopupMenu.PopupMenuItem('Last Synced: --', { reactive: false });
-
-        this._diagSubmenu.menu.addMenuItem(this._fwLeftLabel);
-        this._diagSubmenu.menu.addMenuItem(this._fwRightLabel);
-        this._diagSubmenu.menu.addMenuItem(this._fwCaseLabel);
-        this._diagSubmenu.menu.addMenuItem(this._macLabel);
-        this._diagSubmenu.menu.addMenuItem(this._updatedLabel);
-        this.menu.addMenuItem(this._diagSubmenu);
-    }
-
-    _createSectionBlock(title) {
-        const block = new St.BoxLayout({
-            style_class: 't300-section-block',
-            vertical: true,
-            x_expand: true
-        });
-        block.add_child(new St.Label({
-            text: title,
-            style_class: 't300-section-header'
-        }));
-        return block;
-    }
-
-    _createBatteryCard(name, defaultIcon, isCase = false) {
-        const card = new St.BoxLayout({
-            style_class: 't300-bat-card',
-            vertical: true,
-            x_expand: true
-        });
-
-        const topRow = new St.BoxLayout({
-            style_class: 't300-bat-top-row',
-            x_expand: true,
-            y_align: Clutter.ActorAlign.CENTER
-        });
-        topRow.add_child(new St.Label({
-            text: name,
-            style_class: 't300-bat-label',
-            x_expand: true,
-            y_align: Clutter.ActorAlign.CENTER
+        soundCard.add_child(new St.Label({
+            text: 'Sound effects',
+            style_class: 't300-card-title'
         }));
 
-        const icon = isCase
-            ? this._createIcon(defaultIcon, 'battery-level-50-symbolic', 14)
-            : new St.Icon({ icon_name: defaultIcon, icon_size: 14, style_class: 't300-bat-icon' });
-        icon.add_style_class_name('t300-bat-icon');
-        topRow.add_child(icon);
-        card.add_child(topRow);
-
-        const val = new St.Label({
-            text: '--%',
-            style_class: 't300-bat-val',
-            x_align: Clutter.ActorAlign.START
-        });
-        card.add_child(val);
-
-        const track = new St.Widget({
-            style_class: 't300-bat-track',
-            x_align: Clutter.ActorAlign.START
-        });
-        const fill = new St.Widget({
-            style_class: 't300-bat-fill'
-        });
-        fill.set_style('width: 0px;');
-        track.add_child(fill);
-        card.add_child(track);
-
-        return { card, icon, val, fill };
-    }
-
-    _createTwoLinePill(svgName, fallbackIcon, title, subtitle, styleClass) {
-        const btn = new St.Button({
-            style_class: styleClass,
+        // EQ mode > row
+        this._eqRowBtn = new St.Button({
+            style_class: 't300-row-btn',
             x_expand: true,
             can_focus: true,
             reactive: true
         });
-
-        const inner = new St.BoxLayout({
-            style_class: 't300-pill-inner',
+        const eqRowInner = new St.BoxLayout({
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER
         });
+        const eqTextCol = new St.BoxLayout({
+            style_class: 't300-row-text-col',
+            vertical: true,
+            x_expand: true
+        });
+        eqTextCol.add_child(new St.Label({ text: 'EQ mode', style_class: 't300-row-title' }));
+        this._eqValueLabel = new St.Label({ text: 'Clear Bass', style_class: 't300-eq-active-sub' });
+        eqTextCol.add_child(this._eqValueLabel);
+        eqRowInner.add_child(eqTextCol);
 
-        inner.add_child(this._createIcon(svgName, fallbackIcon, 16));
+        this._eqChevron = new St.Icon({
+            icon_name: 'go-next-symbolic',
+            icon_size: 15,
+            style_class: 't300-chevron'
+        });
+        eqRowInner.add_child(this._eqChevron);
+        this._eqRowBtn.set_child(eqRowInner);
+        this._eqRowBtn.connect('clicked', () => {
+            if (!this._isConnected) return;
+            this._eqExpanded = !this._eqExpanded;
+            this._eqDrawer.visible = this._eqExpanded;
+            this._eqChevron.icon_name = this._eqExpanded ? 'pan-down-symbolic' : 'go-next-symbolic';
+        });
+        soundCard.add_child(this._eqRowBtn);
 
-        const textCol = new St.BoxLayout({
-            style_class: 't300-pill-text-col',
+        // Expandable inline 2x2 EQ preset drawer
+        this._eqDrawer = new St.BoxLayout({
+            style_class: 't300-eq-drawer',
             vertical: true,
             x_expand: true,
+            visible: false
+        });
+        this._eqButtons = {};
+        for (let r = 0; r < EQ_PRESETS.length; r += 2) {
+            const row = new St.BoxLayout({ style_class: 't300-eq-drawer-row', x_expand: true });
+            for (const preset of EQ_PRESETS.slice(r, r + 2)) {
+                const chip = new St.Button({
+                    label: preset.label,
+                    style_class: 't300-eq-chip',
+                    x_expand: true,
+                    can_focus: true,
+                    reactive: true
+                });
+                chip.connect('clicked', () => this._setEqPreset(preset.id));
+                this._eqButtons[preset.id] = chip;
+                row.add_child(chip);
+            }
+            this._eqDrawer.add_child(row);
+        }
+        soundCard.add_child(this._eqDrawer);
+
+        soundCard.add_child(this._createDivider());
+
+        // Spatial Audio switch row
+        const spatialRow = this._createSwitchRow(
+            'Spatial Audio',
+            '360° immersive surround sound experience',
+            () => {
+                if (!this._isConnected) return;
+                this._spatialAudio = !this._spatialAudio;
+                this._setSwitchChecked(this._spatialSwitch, this._spatialAudio);
+                this._runCommand(['--spatial', this._spatialAudio ? 'on' : 'off']);
+            }
+        );
+        this._spatialSwitch = spatialRow.toggleBtn;
+        soundCard.add_child(spatialRow.row);
+
+        soundCard.add_child(this._createDivider());
+
+        // Volume enhancer switch row
+        const boostRow = this._createSwitchRow(
+            'Volume enhancer',
+            'Further increase the volume of your audio device',
+            () => {
+                if (!this._isConnected) return;
+                this._volumeBoost = !this._volumeBoost;
+                this._setSwitchChecked(this._boostSwitch, this._volumeBoost);
+                this._runCommand(['--boost', this._volumeBoost ? 'on' : 'off']);
+            }
+        );
+        this._boostSwitch = boostRow.toggleBtn;
+        soundCard.add_child(boostRow.row);
+
+        this._controlsBox.add_child(soundCard);
+
+        // --- 5. Other Card (Game mode, Find earbuds, Device details >) ---
+        const otherCard = new St.BoxLayout({
+            style_class: 't300-stock-card',
+            vertical: true,
+            x_expand: true
+        });
+        otherCard.add_child(new St.Label({
+            text: 'Other',
+            style_class: 't300-card-title'
+        }));
+
+        // Game mode switch row
+        const gameRow = this._createSwitchRow(
+            'Game mode',
+            'Reduced latency for synchronised sound & visuals',
+            () => {
+                if (!this._isConnected) return;
+                this._gameMode = !this._gameMode;
+                this._setSwitchChecked(this._gameSwitch, this._gameMode);
+                this._runCommand(['--gamemode', this._gameMode ? 'on' : 'off']);
+            }
+        );
+        this._gameSwitch = gameRow.toggleBtn;
+        otherCard.add_child(gameRow.row);
+
+        otherCard.add_child(this._createDivider());
+
+        // Find earbuds row with tonal Ring / Stop pill button
+        const findRow = new St.BoxLayout({
+            style_class: 't300-switch-row',
+            x_expand: true,
             y_align: Clutter.ActorAlign.CENTER
         });
-        const titleLbl = new St.Label({ text: title, style_class: 't300-pill-title' });
-        const subLbl = new St.Label({ text: subtitle, style_class: 't300-pill-sub' });
-        textCol.add_child(titleLbl);
+        const findTextCol = new St.BoxLayout({
+            style_class: 't300-row-text-col',
+            vertical: true,
+            x_expand: true
+        });
+        findTextCol.add_child(new St.Label({ text: 'Find earbuds', style_class: 't300-row-title' }));
+        this._findSubtitle = new St.Label({
+            text: 'Play a chime to locate misplaced earbuds',
+            style_class: 't300-row-sub'
+        });
+        findTextCol.add_child(this._findSubtitle);
+        findRow.add_child(findTextCol);
+
+        this._findBtn = new St.Button({
+            label: 'Ring',
+            style_class: 't300-tonal-btn',
+            can_focus: true,
+            reactive: true,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        this._findBtn.connect('clicked', () => {
+            if (!this._isConnected) return;
+            this._ringing = !this._ringing;
+            this._updateFindUI();
+            this._runCommand(['--find', this._ringing ? 'on' : 'off']);
+        });
+        findRow.add_child(this._findBtn);
+        otherCard.add_child(findRow);
+
+        otherCard.add_child(this._createDivider());
+
+        // Device details > row (expandable inline)
+        this._detailsBtn = new St.Button({
+            style_class: 't300-row-btn',
+            x_expand: true,
+            can_focus: true,
+            reactive: true
+        });
+        const detailsInner = new St.BoxLayout({
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        detailsInner.add_child(new St.Label({
+            text: 'Device details',
+            style_class: 't300-row-title',
+            x_expand: true
+        }));
+        this._detailsChevron = new St.Icon({
+            icon_name: 'go-next-symbolic',
+            icon_size: 15,
+            style_class: 't300-chevron'
+        });
+        detailsInner.add_child(this._detailsChevron);
+        this._detailsBtn.set_child(detailsInner);
+        this._detailsBtn.connect('clicked', () => {
+            this._detailsExpanded = !this._detailsExpanded;
+            this._detailsDrawer.visible = this._detailsExpanded;
+            this._detailsChevron.icon_name = this._detailsExpanded ? 'pan-down-symbolic' : 'go-next-symbolic';
+        });
+        otherCard.add_child(this._detailsBtn);
+
+        this._detailsDrawer = new St.BoxLayout({
+            style_class: 't300-details-drawer',
+            vertical: true,
+            x_expand: true,
+            visible: false
+        });
+        this._fwLeftVal = this._addDetailLine(this._detailsDrawer, 'Left FW');
+        this._fwRightVal = this._addDetailLine(this._detailsDrawer, 'Right FW');
+        this._fwCaseVal = this._addDetailLine(this._detailsDrawer, 'Case version');
+        this._macVal = this._addDetailLine(this._detailsDrawer, 'MAC');
+        this._updatedVal = this._addDetailLine(this._detailsDrawer, 'Last synced');
+        otherCard.add_child(this._detailsDrawer);
+
+        this._controlsBox.add_child(otherCard);
+        root.add_child(this._controlsBox);
+
+        scroll.add_child(root);
+        containerItem.add_child(scroll);
+        this.menu.addMenuItem(containerItem);
+    }
+
+    _createBatteryBadge(tag, defaultIcon) {
+        const box = new St.BoxLayout({
+            style_class: 't300-bat-badge',
+            vertical: true,
+            x_align: Clutter.ActorAlign.CENTER
+        });
+
+        const tagCircle = new St.Bin({
+            style_class: 't300-bat-circle-tag',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        tagCircle.set_child(new St.Label({ text: tag }));
+        box.add_child(tagCircle);
+
+        const pctRow = new St.BoxLayout({
+            style_class: 't300-bat-pct-row',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        const icon = new St.Icon({ icon_name: defaultIcon, icon_size: 14 });
+        const val = new St.Label({ text: '--%', style_class: 't300-bat-pct-val' });
+        pctRow.add_child(icon);
+        pctRow.add_child(val);
+        box.add_child(pctRow);
+
+        return { box, icon, val };
+    }
+
+    _createDivider() {
+        return new St.Widget({
+            style_class: 't300-divider',
+            x_expand: true
+        });
+    }
+
+    _createSwitchRow(title, subtitle, onToggle) {
+        const row = new St.BoxLayout({
+            style_class: 't300-switch-row',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+
+        const textCol = new St.BoxLayout({
+            style_class: 't300-row-text-col',
+            vertical: true,
+            x_expand: true
+        });
+        textCol.add_child(new St.Label({ text: title, style_class: 't300-row-title' }));
+        const subLbl = new St.Label({ text: subtitle, style_class: 't300-row-sub' });
+        subLbl.clutter_text.line_wrap = true;
         textCol.add_child(subLbl);
-        inner.add_child(textCol);
+        row.add_child(textCol);
 
-        btn.set_child(inner);
-        btn._titleLabel = titleLbl;
-        btn._subLabel = subLbl;
-        return btn;
+        const toggleBtn = new St.Button({
+            style_class: 't300-switch',
+            can_focus: true,
+            reactive: true,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        const knob = new St.Widget({
+            style_class: 't300-switch-knob',
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        const trackBin = new St.Bin({
+            x_expand: true,
+            y_expand: true,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.CENTER
+        });
+        trackBin.set_child(knob);
+        toggleBtn.set_child(trackBin);
+        toggleBtn._trackBin = trackBin;
+        toggleBtn.connect('clicked', onToggle);
+
+        row.add_child(toggleBtn);
+        return { row, toggleBtn };
     }
 
-    _setBarProgress(fillWidget, level, connected, isDull = false) {
-        const valid = connected && level !== undefined && level !== null && level >= 0;
-        const pct = valid ? Math.max(0, Math.min(100, level)) : 0;
-        const px = valid ? Math.max(4, Math.round((pct / 100) * TRACK_WIDTH_PX)) : 0;
-        fillWidget.set_style(`width: ${px}px;`);
-
-        if (valid && pct <= 20) {
-            fillWidget.add_style_class_name('t300-bat-fill-low');
+    _setSwitchChecked(btn, checked) {
+        if (checked) {
+            btn.add_style_class_name('checked');
+            btn._trackBin.x_align = Clutter.ActorAlign.END;
         } else {
-            fillWidget.remove_style_class_name('t300-bat-fill-low');
-        }
-
-        if (isDull) {
-            fillWidget.add_style_class_name('t300-bat-fill-dull');
-        } else {
-            fillWidget.remove_style_class_name('t300-bat-fill-dull');
+            btn.remove_style_class_name('checked');
+            btn._trackBin.x_align = Clutter.ActorAlign.START;
         }
     }
 
-    _setPillActive(btn, active) {
-        if (active) {
-            btn.add_style_class_name('active');
-        } else {
-            btn.remove_style_class_name('active');
-        }
+    _addDetailLine(parent, key) {
+        const row = new St.BoxLayout({ style_class: 't300-detail-row', x_expand: true });
+        row.add_child(new St.Label({ text: key, style_class: 't300-detail-key', x_expand: true }));
+        const val = new St.Label({ text: '--', style_class: 't300-detail-val' });
+        row.add_child(val);
+        parent.add_child(row);
+        return val;
     }
 
-    _updateFindPillUI() {
+    _updateFindUI() {
         if (this._ringing && this._isConnected) {
-            this._findPill.add_style_class_name('ringing');
-            this._findPill._titleLabel.text = 'Stop Ringing';
-            this._findPill._subLabel.text = 'Ringing buds...';
+            this._findBtn.add_style_class_name('ringing');
+            this._findBtn.label = 'Stop';
+            this._findSubtitle.text = 'Ringing earbuds...';
         } else {
-            this._findPill.remove_style_class_name('ringing');
-            this._findPill._titleLabel.text = 'Find Buds';
-            this._findPill._subLabel.text = 'Tap to ring';
+            this._findBtn.remove_style_class_name('ringing');
+            this._findBtn.label = 'Ring';
+            this._findSubtitle.text = 'Play a chime to locate misplaced earbuds';
         }
     }
 
@@ -702,17 +792,24 @@ class RealmeT300Indicator extends PanelMenu.Button {
 
         if (enabled) {
             this._controlsBox.remove_style_class_name('t300-controls-disabled');
+            this._heroAuraOuter.add_style_class_name('online');
+            this._heroAuraInner.add_style_class_name('online');
+            this._heroImage.remove_style_class_name('t300-hero-offline');
         } else {
             this._controlsBox.add_style_class_name('t300-controls-disabled');
+            this._heroAuraOuter.remove_style_class_name('online');
+            this._heroAuraInner.remove_style_class_name('online');
+            this._heroImage.add_style_class_name('t300-hero-offline');
         }
 
         const interactive = [
             ...Object.values(this._ancButtons),
             ...Object.values(this._eqButtons),
-            this._gamePill,
-            this._spatialPill,
-            this._boostPill,
-            this._findPill
+            this._eqRowBtn,
+            this._spatialSwitch,
+            this._boostSwitch,
+            this._gameSwitch,
+            this._findBtn
         ];
 
         for (const btn of interactive) {
@@ -848,13 +945,10 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this._errorCount = 0;
         this._setControlsEnabled(true);
 
-        const eqId = data.sound_effect && data.sound_effect.preset;
-        const eqNice = eqId ? (EQ_LABEL_MAP[eqId] || eqId) : null;
-        this._statusDot.add_style_class_name('online');
         this._statusLabel.add_style_class_name('online');
-        this._statusLabel.text = eqNice ? `Connected · ${eqNice}` : 'Connected';
+        this._statusLabel.text = 'Connected';
 
-        // Battery Data & Visual Progress Bars
+        // Compact L/R/C Battery Strip
         const bat = data.battery || {};
         const left = bat.left || {};
         const right = bat.right || {};
@@ -866,25 +960,26 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this._rightVal.text = rightLvl !== null ? `${rightLvl}%` : '--%';
         this._leftIcon.icon_name = getBatteryIcon(left.level, left.charging);
         this._rightIcon.icon_name = getBatteryIcon(right.level, right.charging);
-        this._setBarProgress(this._leftFill, leftLvl, true, false);
-        this._setBarProgress(this._rightFill, rightLvl, true, false);
+
+        this._leftBadgeBox.remove_style_class_name('t300-bat-badge-dim');
+        this._rightBadgeBox.remove_style_class_name('t300-bat-badge-dim');
+        this._updateLowClass(this._leftVal, leftLvl, left.charging);
+        this._updateLowClass(this._rightVal, rightLvl, right.charging);
 
         const isCaseLive = Boolean(caseData.is_live);
         if (isCaseLive) {
             const cLvl = caseData.level ?? 0;
             this._caseVal.text = `${cLvl}%`;
-            this._caseVal.remove_style_class_name('t300-bat-val-dull');
-            this._caseVal.add_style_class_name('t300-bat-val');
-            this._caseIcon.opacity = 255;
-            this._setBarProgress(this._caseFill, cLvl, true, false);
+            this._caseIcon.icon_name = getBatteryIcon(cLvl, caseData.charging);
+            this._caseBadgeBox.remove_style_class_name('t300-bat-badge-dim');
+            this._updateLowClass(this._caseVal, cLvl, caseData.charging);
             this._caseFootnote.text = 'Case battery live (lid open)';
         } else {
             const lastLvl = caseData.last_known_level ?? 20;
             this._caseVal.text = `${lastLvl}%`;
-            this._caseVal.remove_style_class_name('t300-bat-val');
-            this._caseVal.add_style_class_name('t300-bat-val-dull');
-            this._caseIcon.opacity = 135;
-            this._setBarProgress(this._caseFill, lastLvl, true, true);
+            this._caseIcon.icon_name = getBatteryIcon(lastLvl, caseData.last_known_charging);
+            this._caseBadgeBox.add_style_class_name('t300-bat-badge-dim');
+            this._updateLowClass(this._caseVal, lastLvl, caseData.last_known_charging);
 
             if (caseData.last_known_time) {
                 const parts = caseData.last_known_time.split(' ');
@@ -901,29 +996,36 @@ class RealmeT300Indicator extends PanelMenu.Button {
             this._updateNoiseModeUI(data.noise_control.mode);
         }
 
+        const eqId = data.sound_effect && data.sound_effect.preset;
         if (eqId) {
             this._updateEqUI(eqId);
         }
 
-        this._syncingToggles = true;
         if (data.game_mode !== undefined && data.game_mode !== null) {
             this._gameMode = Boolean(data.game_mode);
-            this._setPillActive(this._gamePill, this._gameMode);
+            this._setSwitchChecked(this._gameSwitch, this._gameMode);
         }
         if (data.spatial_audio !== undefined && data.spatial_audio !== null) {
             this._spatialAudio = Boolean(data.spatial_audio);
-            this._setPillActive(this._spatialPill, this._spatialAudio);
+            this._setSwitchChecked(this._spatialSwitch, this._spatialAudio);
         }
-        this._setPillActive(this._boostPill, this._volumeBoost);
-        this._updateFindPillUI();
-        this._syncingToggles = false;
+        this._setSwitchChecked(this._boostSwitch, this._volumeBoost);
+        this._updateFindUI();
 
         const fw = data.firmware || {};
-        this._fwLeftLabel.label.text = `Left Earbud FW: ${fw.left_fw || 'Unknown'}`;
-        this._fwRightLabel.label.text = `Right Earbud FW: ${fw.right_fw || 'Unknown'}`;
-        this._fwCaseLabel.label.text = `Case Version: ${fw.case_fw || 'Unknown'}`;
-        this._macLabel.label.text = `Bluetooth MAC: ${data.mac || 'Unknown'}`;
-        this._updatedLabel.label.text = `Last Synced: ${data.updated_at || 'Just now'}`;
+        this._fwLeftVal.text = fw.left_fw || '--';
+        this._fwRightVal.text = fw.right_fw || '--';
+        this._fwCaseVal.text = fw.case_fw || '--';
+        this._macVal.text = data.mac || '--';
+        this._updatedVal.text = data.updated_at || 'Just now';
+    }
+
+    _updateLowClass(label, level, charging) {
+        if (level !== null && level <= 15 && !charging) {
+            label.add_style_class_name('t300-bat-low');
+        } else {
+            label.remove_style_class_name('t300-bat-low');
+        }
     }
 
     _updatePanelText() {
@@ -975,13 +1077,25 @@ class RealmeT300Indicator extends PanelMenu.Button {
 
     _updateNoiseModeUI(activeMode) {
         for (const [modeId, btn] of Object.entries(this._ancButtons)) {
-            this._setPillActive(btn, modeId === activeMode);
+            const lbl = this._ancLabels[modeId];
+            if (modeId === activeMode && this._isConnected) {
+                btn.add_style_class_name('active');
+                lbl?.add_style_class_name('active');
+            } else {
+                btn.remove_style_class_name('active');
+                lbl?.remove_style_class_name('active');
+            }
         }
     }
 
     _updateEqUI(activePreset) {
-        for (const [presetId, btn] of Object.entries(this._eqButtons)) {
-            this._setPillActive(btn, presetId === activePreset);
+        this._eqValueLabel.text = EQ_LABEL_MAP[activePreset] || activePreset || 'Clear Bass';
+        for (const [presetId, chip] of Object.entries(this._eqButtons)) {
+            if (presetId === activePreset && this._isConnected) {
+                chip.add_style_class_name('active');
+            } else {
+                chip.remove_style_class_name('active');
+            }
         }
     }
 
@@ -990,9 +1104,11 @@ class RealmeT300Indicator extends PanelMenu.Button {
 
         this._latestData = null;
         this._ringing = false;
+        this._eqExpanded = false;
+        this._eqDrawer.visible = false;
+        this._eqChevron.icon_name = 'go-next-symbolic';
         this._setControlsEnabled(false);
 
-        this._statusDot.remove_style_class_name('online');
         this._statusLabel.remove_style_class_name('online');
         this._statusLabel.text = 'Disconnected';
 
@@ -1002,27 +1118,20 @@ class RealmeT300Indicator extends PanelMenu.Button {
         this._leftVal.text = '--%';
         this._rightVal.text = '--%';
         this._caseVal.text = '--%';
-        this._caseVal.remove_style_class_name('t300-bat-val');
-        this._caseVal.add_style_class_name('t300-bat-val-dull');
-
+        this._leftBadgeBox.add_style_class_name('t300-bat-badge-dim');
+        this._rightBadgeBox.add_style_class_name('t300-bat-badge-dim');
+        this._caseBadgeBox.add_style_class_name('t300-bat-badge-dim');
         this._leftIcon.icon_name = 'battery-missing-symbolic';
         this._rightIcon.icon_name = 'battery-missing-symbolic';
-        this._setBarProgress(this._leftFill, null, false, false);
-        this._setBarProgress(this._rightFill, null, false, false);
-        this._setBarProgress(this._caseFill, null, false, true);
+        this._caseIcon.icon_name = 'battery-missing-symbolic';
+        this._caseFootnote.text = reason ? `${reason} · Controls disabled` : 'Connect earbuds to unlock controls';
 
-        this._caseFootnote.text = reason ? `${reason} · Controls locked` : 'Connect earbuds to unlock controls';
-
-        for (const btn of Object.values(this._ancButtons)) {
-            this._setPillActive(btn, false);
-        }
-        for (const btn of Object.values(this._eqButtons)) {
-            this._setPillActive(btn, false);
-        }
-        this._setPillActive(this._gamePill, false);
-        this._setPillActive(this._spatialPill, false);
-        this._setPillActive(this._boostPill, false);
-        this._updateFindPillUI();
+        this._updateNoiseModeUI(null);
+        this._updateEqUI(null);
+        this._setSwitchChecked(this._spatialSwitch, false);
+        this._setSwitchChecked(this._boostSwitch, false);
+        this._setSwitchChecked(this._gameSwitch, false);
+        this._updateFindUI();
     }
 
     destroy() {

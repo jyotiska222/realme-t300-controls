@@ -1,5 +1,5 @@
 /* Realme Buds T300 GNOME Extension Stylesheet
-   GNOME 48 Libadwaita / Quick Settings Design — Dynamic Accent & Light/Dark Sync */
+   Matches Android Stock Material 3 App Home Screen UX + GNOME 48 Accent & Light/Dark Sync */
 
 /* --- Top Bar Panel Indicator --- */
 .t300-panel-box {
@@ -9,7 +9,6 @@
 .t300-panel-label {
     font-size: 9.5pt;
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
     letter-spacing: 0.1px;
 }
 
@@ -26,451 +25,528 @@
     background-color: transparent !important;
 }
 
+.t300-scroll {
+    width: 368px;
+    min-width: 368px;
+    max-height: 700px;
+}
+
 .t300-root {
-    width: 348px;
-    min-width: 348px;
-    padding: 6px 8px 4px 8px;
+    width: 360px;
+    min-width: 360px;
+    padding: 4px 10px 8px 10px;
+    spacing: 11px;
+}
+
+/* --- 1. Stock Top Bar Row --- */
+.t300-topbar {
+    padding: 2px 4px;
     spacing: 8px;
 }
 
-/* --- 1. Hero Header Card --- */
-.t300-hero-card {
-    background-color: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 16px;
-    padding: 10px 12px;
-    spacing: 10px;
+.t300-topbar-text {
+    spacing: 1px;
 }
 
-.theme-light .t300-hero-card {
-    background-color: rgba(0, 0, 0, 0.045);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.t300-hero-art-wrap {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background-color: rgba(255, 255, 255, 0.05);
-    padding: 2px;
-}
-
-.theme-light .t300-hero-art-wrap {
-    background-color: rgba(0, 0, 0, 0.05);
-}
-
-.t300-hero-text-col {
-    spacing: 2px;
-}
-
-.t300-title {
-    font-size: 11pt;
+.t300-app-title {
+    font-size: 12pt;
     font-weight: 700;
     color: #ffffff;
     letter-spacing: -0.2px;
 }
 
-.theme-light .t300-title {
+.theme-light .t300-app-title {
     color: #161616;
 }
 
-.t300-status-row {
-    spacing: 6px;
-}
-
-.t300-status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.30);
-}
-
-.theme-light .t300-status-dot {
-    background-color: rgba(0, 0, 0, 0.28);
-}
-
-.t300-status-text {
+.t300-app-subtitle {
     font-size: 8.5pt;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(255, 255, 255, 0.56);
 }
 
-.theme-light .t300-status-text {
-    color: rgba(0, 0, 0, 0.62);
+.theme-light .t300-app-subtitle {
+    color: rgba(0, 0, 0, 0.56);
 }
 
-.t300-header-actions {
-    spacing: 6px;
+.t300-topbar-actions {
+    spacing: 4px;
 }
 
-.t300-circle-btn {
+.t300-icon-action {
     width: 30px;
     height: 30px;
     border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    color: #deddda;
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.80);
 }
 
-.t300-circle-btn:hover {
-    background-color: rgba(255, 255, 255, 0.16);
+.t300-icon-action:hover {
+    background-color: rgba(255, 255, 255, 0.11);
     color: #ffffff;
 }
 
-.theme-light .t300-circle-btn {
-    background-color: rgba(0, 0, 0, 0.06);
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    color: #2e2e2e;
+.theme-light .t300-icon-action {
+    color: rgba(0, 0, 0, 0.72);
 }
 
-.theme-light .t300-circle-btn:hover {
-    background-color: rgba(0, 0, 0, 0.12);
+.theme-light .t300-icon-action:hover {
+    background-color: rgba(0, 0, 0, 0.08);
     color: #101010;
 }
 
-/* --- 2. Battery Mini Cards (Left / Right / Case) --- */
-.t300-battery-section {
-    spacing: 4px;
-}
-
-.t300-battery-grid {
+/* --- 2. Hero Illustration + Centered Aura + L/R/C Compact Battery Strip --- */
+.t300-hero-block {
     spacing: 6px;
+    padding: 2px 0 4px 0;
 }
 
-.t300-bat-card {
-    background-color: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 13px;
-    padding: 8px 10px 9px 10px;
-    spacing: 4px;
+.t300-hero-aura-outer {
+    width: 118px;
+    height: 118px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.04);
+    padding: 9px;
 }
 
-.theme-light .t300-bat-card {
+.theme-light .t300-hero-aura-outer {
+    background-color: rgba(0, 0, 0, 0.035);
+}
+
+.t300-hero-aura-inner {
+    width: 100px;
+    height: 100px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.theme-light .t300-hero-aura-inner {
     background-color: rgba(0, 0, 0, 0.04);
-    border: 1px solid rgba(0, 0, 0, 0.075);
 }
 
-.t300-bat-top-row {
+.t300-hero-offline {
+    opacity: 0.65;
+}
+
+.t300-battery-strip {
+    spacing: 22px;
+    padding: 2px 8px;
+}
+
+.t300-bat-badge {
     spacing: 4px;
+    padding: 2px 6px;
 }
 
-.t300-bat-label {
+.t300-bat-badge-dim {
+    opacity: 0.55;
+}
+
+.t300-bat-circle-tag {
+    width: 21px;
+    height: 21px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.11);
+    color: rgba(255, 255, 255, 0.85);
     font-size: 8pt;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: rgba(255, 255, 255, 0.58);
 }
 
-.theme-light .t300-bat-label {
-    color: rgba(0, 0, 0, 0.55);
+.theme-light .t300-bat-circle-tag {
+    background-color: rgba(0, 0, 0, 0.09);
+    color: rgba(0, 0, 0, 0.78);
 }
 
-.t300-bat-icon {
-    color: rgba(255, 255, 255, 0.72);
+.t300-bat-pct-row {
+    spacing: 3px;
 }
 
-.theme-light .t300-bat-icon {
-    color: rgba(0, 0, 0, 0.65);
-}
-
-.t300-bat-val {
-    font-size: 13pt;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
+.t300-bat-pct-val {
+    font-size: 9.5pt;
+    font-weight: 600;
     color: #ffffff;
 }
 
-.theme-light .t300-bat-val {
-    color: #141414;
+.theme-light .t300-bat-pct-val {
+    color: #161616;
 }
 
-.t300-bat-val-dull {
-    font-size: 13pt;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: rgba(255, 255, 255, 0.42);
-}
-
-.theme-light .t300-bat-val-dull {
-    color: rgba(0, 0, 0, 0.38);
-}
-
-.t300-bat-track {
-    width: 82px;
-    height: 4px;
-    border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.10);
-}
-
-.theme-light .t300-bat-track {
-    background-color: rgba(0, 0, 0, 0.10);
-}
-
-.t300-bat-fill {
-    height: 4px;
-    border-radius: 999px;
-    background-color: #3a944a;
-}
-
-.t300-bat-fill-low {
-    background-color: #e01b24 !important;
-}
-
-.t300-bat-fill-dull {
-    opacity: 0.45;
+.t300-bat-low {
+    color: #f66151 !important;
 }
 
 .t300-footnote {
     font-size: 7.5pt;
-    color: rgba(255, 255, 255, 0.48);
-    padding: 0 2px;
+    color: rgba(255, 255, 255, 0.50);
 }
 
 .theme-light .t300-footnote {
     color: rgba(0, 0, 0, 0.50);
 }
 
-/* --- Section Wrapper & Labels --- */
+/* --- Controls Container --- */
 .t300-controls-wrap {
-    spacing: 8px;
+    spacing: 10px;
 }
 
 .t300-controls-disabled {
-    opacity: 0.42;
+    opacity: 0.44;
 }
 
-.t300-section-block {
-    spacing: 5px;
-}
-
-.t300-section-header {
-    font-size: 8pt;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: rgba(255, 255, 255, 0.52);
-    padding: 0 3px;
-}
-
-.theme-light .t300-section-header {
-    color: rgba(0, 0, 0, 0.52);
-}
-
-/* --- 3. Noise Control Segmented Pill Track --- */
-.t300-segmented-track {
-    background-color: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    padding: 4px;
+/* --- Stock Material Card --- */
+.t300-stock-card {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 20px;
+    padding: 12px 14px;
     spacing: 4px;
 }
 
-.theme-light .t300-segmented-track {
+.theme-light .t300-stock-card {
     background-color: rgba(0, 0, 0, 0.045);
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.075);
 }
 
-.t300-seg-btn {
-    border-radius: 10px;
+.t300-card-title {
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: #ffffff;
+    padding: 0 2px 4px 2px;
+}
+
+.theme-light .t300-card-title {
+    color: #161616;
+}
+
+.t300-divider {
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.08);
+    margin: 4px 2px;
+}
+
+.theme-light .t300-divider {
+    background-color: rgba(0, 0, 0, 0.08);
+}
+
+/* --- 3. Noise Control 3-Circle Row (Realme Link / Android App UX) --- */
+.t300-anc-circles-row {
+    spacing: 6px;
+    padding: 4px 0 2px 0;
+}
+
+.t300-anc-item {
+    spacing: 6px;
+    padding: 4px 2px;
+    border-radius: 14px;
+}
+
+.t300-anc-circle-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.09);
+    color: rgba(255, 255, 255, 0.86);
+}
+
+.t300-anc-circle-btn:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+.theme-light .t300-anc-circle-btn {
+    background-color: rgba(0, 0, 0, 0.08);
+    color: rgba(0, 0, 0, 0.78);
+}
+
+.theme-light .t300-anc-circle-btn:hover {
+    background-color: rgba(0, 0, 0, 0.14);
+    color: #101010;
+}
+
+.t300-anc-circle-btn.active {
+    color: #ffffff !important;
+}
+
+.t300-anc-label {
+    font-size: 8pt;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.theme-light .t300-anc-label {
+    color: rgba(0, 0, 0, 0.72);
+}
+
+.t300-anc-label.active {
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.theme-light .t300-anc-label.active {
+    color: #141414;
+}
+
+/* --- 4. Sound Effects & Other Stock Rows --- */
+.t300-row-btn {
+    border-radius: 12px;
     padding: 7px 6px;
     background-color: transparent;
-    color: rgba(255, 255, 255, 0.78);
+}
+
+.t300-row-btn:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.theme-light .t300-row-btn:hover {
+    background-color: rgba(0, 0, 0, 0.055);
+}
+
+.t300-switch-row {
+    padding: 6px 6px;
+    spacing: 10px;
+}
+
+.t300-row-text-col {
+    spacing: 2px;
+}
+
+.t300-row-title {
+    font-size: 9.5pt;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.theme-light .t300-row-title {
+    color: #161616;
+}
+
+.t300-row-sub {
+    font-size: 8pt;
+    color: rgba(255, 255, 255, 0.56);
+}
+
+.theme-light .t300-row-sub {
+    color: rgba(0, 0, 0, 0.56);
+}
+
+.t300-eq-active-sub {
     font-size: 8.5pt;
     font-weight: 600;
 }
 
-.t300-seg-btn-inner {
+.t300-chevron {
+    color: rgba(255, 255, 255, 0.52);
+}
+
+.theme-light .t300-chevron {
+    color: rgba(0, 0, 0, 0.48);
+}
+
+/* Inline EQ Drawer */
+.t300-eq-drawer {
+    padding: 4px 2px 6px 2px;
     spacing: 5px;
 }
 
-.theme-light .t300-seg-btn {
-    color: rgba(0, 0, 0, 0.75);
-}
-
-.t300-seg-btn:hover {
-    background-color: rgba(255, 255, 255, 0.09);
-    color: #ffffff;
-}
-
-.theme-light .t300-seg-btn:hover {
-    background-color: rgba(0, 0, 0, 0.07);
-    color: #101010;
-}
-
-.t300-seg-btn.active {
-    color: #ffffff;
-    font-weight: 700;
-}
-
-/* --- 4. Sound Profile 2x2 EQ Grid --- */
-.t300-grid-col {
+.t300-eq-drawer-row {
     spacing: 6px;
 }
 
-.t300-grid-row {
-    spacing: 6px;
+.t300-eq-chip {
+    border-radius: 11px;
+    padding: 7px 8px;
+    background-color: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.84);
+    font-size: 8.5pt;
+    font-weight: 600;
 }
 
-.t300-eq-card {
-    background-color: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 13px;
-    padding: 8px 10px;
-    color: rgba(255, 255, 255, 0.85);
+.t300-eq-chip:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
 }
 
-.theme-light .t300-eq-card {
-    background-color: rgba(0, 0, 0, 0.045);
-    border: 1px solid rgba(0, 0, 0, 0.08);
+.theme-light .t300-eq-chip {
+    background-color: rgba(0, 0, 0, 0.06);
     color: rgba(0, 0, 0, 0.82);
 }
 
-.t300-eq-card:hover {
-    background-color: rgba(255, 255, 255, 0.11);
-    color: #ffffff;
-}
-
-.theme-light .t300-eq-card:hover {
-    background-color: rgba(0, 0, 0, 0.09);
+.theme-light .t300-eq-chip:hover {
+    background-color: rgba(0, 0, 0, 0.12);
     color: #101010;
 }
 
-.t300-eq-card.active {
-    color: #ffffff;
-    border-color: transparent;
-}
-
-.t300-pill-inner {
-    spacing: 9px;
-}
-
-.t300-pill-text-col {
-    spacing: 1px;
-}
-
-.t300-pill-title {
-    font-size: 9pt;
+.t300-eq-chip.active {
+    color: #ffffff !important;
     font-weight: 700;
 }
 
-.t300-pill-sub {
-    font-size: 7.5pt;
-    opacity: 0.72;
+/* --- Material-Style Toggle Switch --- */
+.t300-switch {
+    width: 40px;
+    height: 22px;
+    border-radius: 999px;
+    padding: 3px;
+    background-color: rgba(255, 255, 255, 0.20);
 }
 
-/* --- 5. GNOME Quick Settings 2x2 Feature Toggles --- */
-.t300-feature-pill {
-    background-color: rgba(255, 255, 255, 0.065);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    padding: 9px 11px;
+.theme-light .t300-switch {
+    background-color: rgba(0, 0, 0, 0.20);
+}
+
+.t300-switch-knob {
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background-color: #ffffff;
+}
+
+/* --- Find Earbuds Tonal Pill Button --- */
+.t300-tonal-btn {
+    border-radius: 999px;
+    padding: 6px 14px;
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 8.5pt;
+    font-weight: 700;
+}
+
+.t300-tonal-btn:hover {
+    background-color: rgba(255, 255, 255, 0.20);
+}
+
+.theme-light .t300-tonal-btn {
+    background-color: rgba(0, 0, 0, 0.09);
+    color: #161616;
+}
+
+.theme-light .t300-tonal-btn:hover {
+    background-color: rgba(0, 0, 0, 0.15);
+}
+
+.t300-tonal-btn.ringing {
+    background-color: #e66100 !important;
+    color: #ffffff !important;
+}
+
+/* --- Device Details Inline Drawer --- */
+.t300-details-drawer {
+    padding: 4px 8px 4px 8px;
+    spacing: 4px;
+}
+
+.t300-detail-row {
+    spacing: 8px;
+}
+
+.t300-detail-key {
+    font-size: 8pt;
+    color: rgba(255, 255, 255, 0.56);
+}
+
+.theme-light .t300-detail-key {
+    color: rgba(0, 0, 0, 0.56);
+}
+
+.t300-detail-val {
+    font-size: 8pt;
+    font-weight: 600;
     color: rgba(255, 255, 255, 0.88);
 }
 
-.theme-light .t300-feature-pill {
-    background-color: rgba(0, 0, 0, 0.05);
-    border: 1px solid rgba(0, 0, 0, 0.08);
+.theme-light .t300-detail-val {
     color: rgba(0, 0, 0, 0.84);
 }
 
-.t300-feature-pill:hover {
-    background-color: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-}
+/* --- Dynamic GNOME Accent Colors --- */
+.accent-green .t300-anc-circle-btn.active,
+.accent-green .t300-eq-chip.active,
+.accent-green .t300-switch.checked { background-color: #3a944a; }
+.accent-green .t300-app-subtitle.online,
+.accent-green .t300-eq-active-sub { color: #57e389; }
+.accent-green .t300-hero-aura-outer.online { background-color: rgba(58, 148, 74, 0.16); }
+.accent-green .t300-hero-aura-inner.online { background-color: rgba(87, 227, 137, 0.14); }
 
-.theme-light .t300-feature-pill:hover {
-    background-color: rgba(0, 0, 0, 0.10);
-    color: #101010;
-}
+.accent-blue .t300-anc-circle-btn.active,
+.accent-blue .t300-eq-chip.active,
+.accent-blue .t300-switch.checked { background-color: #3584e4; }
+.accent-blue .t300-app-subtitle.online,
+.accent-blue .t300-eq-active-sub { color: #78aeed; }
+.accent-blue .t300-hero-aura-outer.online { background-color: rgba(53, 132, 228, 0.18); }
+.accent-blue .t300-hero-aura-inner.online { background-color: rgba(120, 174, 237, 0.15); }
 
-.t300-feature-pill.active {
-    color: #ffffff;
-    border-color: transparent;
-}
+.accent-teal .t300-anc-circle-btn.active,
+.accent-teal .t300-eq-chip.active,
+.accent-teal .t300-switch.checked { background-color: #2190a4; }
+.accent-teal .t300-app-subtitle.online,
+.accent-teal .t300-eq-active-sub { color: #5bc4d6; }
+.accent-teal .t300-hero-aura-outer.online { background-color: rgba(33, 144, 164, 0.18); }
+.accent-teal .t300-hero-aura-inner.online { background-color: rgba(91, 196, 214, 0.14); }
 
-.t300-feature-pill.ringing {
-    background-color: #e66100 !important;
-    color: #ffffff !important;
-    border-color: transparent !important;
-}
+.accent-yellow .t300-anc-circle-btn.active,
+.accent-yellow .t300-eq-chip.active,
+.accent-yellow .t300-switch.checked { background-color: #c88800; }
+.accent-yellow .t300-app-subtitle.online,
+.accent-yellow .t300-eq-active-sub { color: #f6d32d; }
+.accent-yellow .t300-hero-aura-outer.online { background-color: rgba(200, 136, 0, 0.18); }
+.accent-yellow .t300-hero-aura-inner.online { background-color: rgba(246, 211, 45, 0.14); }
 
-/* --- 6. Footer Info Drawer --- */
-.t300-footer-sep {
-    margin: 2px 8px;
-}
+.accent-orange .t300-anc-circle-btn.active,
+.accent-orange .t300-eq-chip.active,
+.accent-orange .t300-switch.checked { background-color: #ed5b00; }
+.accent-orange .t300-app-subtitle.online,
+.accent-orange .t300-eq-active-sub { color: #ff9a52; }
+.accent-orange .t300-hero-aura-outer.online { background-color: rgba(237, 91, 0, 0.18); }
+.accent-orange .t300-hero-aura-inner.online { background-color: rgba(255, 154, 82, 0.14); }
 
-.t300-diag-item {
-    border-radius: 10px;
-    margin: 0 4px;
-    font-size: 9pt;
-}
+.accent-red .t300-anc-circle-btn.active,
+.accent-red .t300-eq-chip.active,
+.accent-red .t300-switch.checked { background-color: #e62d42; }
+.accent-red .t300-app-subtitle.online,
+.accent-red .t300-eq-active-sub { color: #f66151; }
+.accent-red .t300-hero-aura-outer.online { background-color: rgba(230, 45, 66, 0.18); }
+.accent-red .t300-hero-aura-inner.online { background-color: rgba(246, 97, 81, 0.14); }
 
-/* --- Dynamic GNOME Accent Palettes --- */
-.accent-green .t300-seg-btn.active,
-.accent-green .t300-eq-card.active,
-.accent-green .t300-feature-pill.active,
-.accent-green .t300-bat-fill { background-color: #3a944a; }
-.accent-green .t300-status-dot.online { background-color: #57e389; }
-.accent-green .t300-status-text.online { color: #57e389; }
+.accent-pink .t300-anc-circle-btn.active,
+.accent-pink .t300-eq-chip.active,
+.accent-pink .t300-switch.checked { background-color: #d56199; }
+.accent-pink .t300-app-subtitle.online,
+.accent-pink .t300-eq-active-sub { color: #ea9bc2; }
+.accent-pink .t300-hero-aura-outer.online { background-color: rgba(213, 97, 153, 0.18); }
+.accent-pink .t300-hero-aura-inner.online { background-color: rgba(234, 155, 194, 0.14); }
 
-.accent-blue .t300-seg-btn.active,
-.accent-blue .t300-eq-card.active,
-.accent-blue .t300-feature-pill.active,
-.accent-blue .t300-bat-fill { background-color: #3584e4; }
-.accent-blue .t300-status-dot.online { background-color: #78aeed; }
-.accent-blue .t300-status-text.online { color: #78aeed; }
+.accent-purple .t300-anc-circle-btn.active,
+.accent-purple .t300-eq-chip.active,
+.accent-purple .t300-switch.checked { background-color: #9141ac; }
+.accent-purple .t300-app-subtitle.online,
+.accent-purple .t300-eq-active-sub { color: #c061cb; }
+.accent-purple .t300-hero-aura-outer.online { background-color: rgba(145, 65, 172, 0.18); }
+.accent-purple .t300-hero-aura-inner.online { background-color: rgba(192, 97, 203, 0.14); }
 
-.accent-teal .t300-seg-btn.active,
-.accent-teal .t300-eq-card.active,
-.accent-teal .t300-feature-pill.active,
-.accent-teal .t300-bat-fill { background-color: #2190a4; }
-.accent-teal .t300-status-dot.online { background-color: #5bc4d6; }
-.accent-teal .t300-status-text.online { color: #5bc4d6; }
+.accent-slate .t300-anc-circle-btn.active,
+.accent-slate .t300-eq-chip.active,
+.accent-slate .t300-switch.checked { background-color: #627284; }
+.accent-slate .t300-app-subtitle.online,
+.accent-slate .t300-eq-active-sub { color: #99c1f1; }
+.accent-slate .t300-hero-aura-outer.online { background-color: rgba(98, 114, 132, 0.18); }
+.accent-slate .t300-hero-aura-inner.online { background-color: rgba(153, 193, 241, 0.14); }
 
-.accent-yellow .t300-seg-btn.active,
-.accent-yellow .t300-eq-card.active,
-.accent-yellow .t300-feature-pill.active,
-.accent-yellow .t300-bat-fill { background-color: #c88800; }
-.accent-yellow .t300-status-dot.online { background-color: #f6d32d; }
-.accent-yellow .t300-status-text.online { color: #f6d32d; }
-
-.accent-orange .t300-seg-btn.active,
-.accent-orange .t300-eq-card.active,
-.accent-orange .t300-feature-pill.active,
-.accent-orange .t300-bat-fill { background-color: #ed5b00; }
-.accent-orange .t300-status-dot.online { background-color: #ff9a52; }
-.accent-orange .t300-status-text.online { color: #ff9a52; }
-
-.accent-red .t300-seg-btn.active,
-.accent-red .t300-eq-card.active,
-.accent-red .t300-feature-pill.active,
-.accent-red .t300-bat-fill { background-color: #e62d42; }
-.accent-red .t300-status-dot.online { background-color: #f66151; }
-.accent-red .t300-status-text.online { color: #f66151; }
-
-.accent-pink .t300-seg-btn.active,
-.accent-pink .t300-eq-card.active,
-.accent-pink .t300-feature-pill.active,
-.accent-pink .t300-bat-fill { background-color: #d56199; }
-.accent-pink .t300-status-dot.online { background-color: #ea9bc2; }
-.accent-pink .t300-status-text.online { color: #ea9bc2; }
-
-.accent-purple .t300-seg-btn.active,
-.accent-purple .t300-eq-card.active,
-.accent-purple .t300-feature-pill.active,
-.accent-purple .t300-bat-fill { background-color: #9141ac; }
-.accent-purple .t300-status-dot.online { background-color: #c061cb; }
-.accent-purple .t300-status-text.online { color: #c061cb; }
-
-.accent-slate .t300-seg-btn.active,
-.accent-slate .t300-eq-card.active,
-.accent-slate .t300-feature-pill.active,
-.accent-slate .t300-bat-fill { background-color: #627284; }
-.accent-slate .t300-status-dot.online { background-color: #99c1f1; }
-.accent-slate .t300-status-text.online { color: #99c1f1; }
-
-/* Light theme darker text contrast for online accent text */
-.theme-light .t300-status-text.online {
-    color: #2e3436;
-}
+/* Light theme stronger contrast for colored text labels */
+.theme-light.accent-green .t300-app-subtitle.online,
+.theme-light.accent-green .t300-eq-active-sub { color: #267034; }
+.theme-light.accent-blue .t300-app-subtitle.online,
+.theme-light.accent-blue .t300-eq-active-sub { color: #1c71d8; }
+.theme-light.accent-teal .t300-app-subtitle.online,
+.theme-light.accent-teal .t300-eq-active-sub { color: #187586; }
+.theme-light.accent-yellow .t300-app-subtitle.online,
+.theme-light.accent-yellow .t300-eq-active-sub { color: #9c6a00; }
+.theme-light.accent-orange .t300-app-subtitle.online,
+.theme-light.accent-orange .t300-eq-active-sub { color: #c64600; }
+.theme-light.accent-red .t300-app-subtitle.online,
+.theme-light.accent-red .t300-eq-active-sub { color: #c01c28; }
+.theme-light.accent-pink .t300-app-subtitle.online,
+.theme-light.accent-pink .t300-eq-active-sub { color: #a93f73; }
+.theme-light.accent-purple .t300-app-subtitle.online,
+.theme-light.accent-purple .t300-eq-active-sub { color: #7b3294; }
+.theme-light.accent-slate .t300-app-subtitle.online,
+.theme-light.accent-slate .t300-eq-active-sub { color: #4a5868; }
