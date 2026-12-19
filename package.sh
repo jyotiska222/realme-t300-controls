@@ -8,6 +8,6 @@ ZIP_FILE="$ROOT_DIR/$UUID.shell-extension.zip"
 
 echo "==> Packaging extension for GNOME Extensions store..."
 rm -f "$ZIP_FILE"
-(cd "$EXT_DIR" && zip -r "$ZIP_FILE" metadata.json stylesheet.css extension.js prefs.js assets/* schemas/*.xml core/*.py)
+(cd "$EXT_DIR" && zip -r "$ZIP_FILE" metadata.json stylesheet.css extension.js prefs.js schemas/*.xml core/*.py)
 
 echo "==> Packaged extension: $ZIP_FILE"
