@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Buds T300</string>
+    <string name="widget_compact_name">T300 Compact (2×1)</string>
+    <string name="widget_compact_desc">Battery levels and quick ANC cycle toggle</string>
+    <string name="widget_square_name">T300 Square (2×2)</string>
+    <string name="widget_square_desc">Full L/R/Case battery cards and 3-way noise control</string>
+    <string name="widget_bar_name">T300 Control Bar (4×1)</string>
+    <string name="widget_bar_desc">L/R/Case battery, ANC modes, Game Mode &amp; refresh</string>
+    <string name="widget_dashboard_name">T300 Dashboard (4×2)</string>
+    <string name="widget_dashboard_desc">Full earbuds dashboard with ANC, EQ, Game Mode, Spatial 3D &amp; Find Buds</string>
+    <string name="tile_anc_label">Buds T300 ANC</string>
+</resources>

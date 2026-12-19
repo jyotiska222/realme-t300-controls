@@ -18,3 +18,18 @@ Thumbs.db
 # Virtual environments
 venv/
 .venv/
+
+# Android application build & signing artifacts
+android-application/.gradle/
+android-application/build/
+android-application/.kotlin/
+android-application/local.properties
+android-application/.idea/
+android-application/*.iml
+android-application/*/build/
+android-application/*/.cxx/
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
