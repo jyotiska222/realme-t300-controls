@@ -30,14 +30,20 @@ import com.jyotiska.t300control.protocol.T300ProtocolClient
 import com.jyotiska.t300control.protocol.T300State
 import com.jyotiska.t300control.protocol.TlPacket
 import com.jyotiska.t300control.widget.T300WidgetUpdater
+import com.jyotiska.t300control.widget.WidgetUiState
+import com.jyotiska.t300control.widget.toWidgetUi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -52,6 +58,7 @@ class T300Repository(private val context: Context) {
     private val userPriorityCounter = AtomicInteger(0)
 
     private var widgetUpdateJob: Job? = null
+    private var persistJob: Job? = null
     private var eqDebounceJob: Job? = null
     private var bassDebounceJob: Job? = null
 
@@ -63,6 +70,19 @@ class T300Repository(private val context: Context) {
 
     private val _state = MutableStateFlow(loadPersistedState())
     val state: StateFlow<T300State> = _state.asStateFlow()
+
+    /**
+     * What home-screen widgets draw, de-duplicated. Widgets observe this instead of [state], so they
+     * are only recomposed / re-pushed to the launcher when something visible actually changed.
+     */
+    val widgetState: StateFlow<WidgetUiState> = _state
+        .map { it.toWidgetUi(appInForeground = isAppForeground) }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.Eagerly,
+            initialValue = _state.value.toWidgetUi(appInForeground = false)
+        )
 
     val client = T300ProtocolClient(
         context = context,
@@ -210,7 +230,7 @@ class T300Repository(private val context: Context) {
             spatialAudio = prefs.getBoolean("spatial_audio", false),
             volumeBoost = prefs.getBoolean("volume_boost", false),
             themeMode = AppThemeMode.fromId(prefs.getString("theme_mode", AppThemeMode.SYSTEM.id)),
-            useDynamicColors = prefs.getBoolean("dynamic_colors", true),
+            useDynamicColors = prefs.getBoolean("dynamic_colors_v2", false),
             firmware = FirmwareInfo(
                 leftVersion = prefs.getString("fw_left", "--") ?: "--",
                 rightVersion = prefs.getString("fw_right", "--") ?: "--",
@@ -219,7 +239,27 @@ class T300Repository(private val context: Context) {
         )
     }
 
-    private fun persistState(s: T300State) {
+    /**
+     * Persistence is debounced: dragging an EQ slider changes state dozens of times per second and
+     * each change used to rewrite ~25 SharedPreferences keys. Now only the latest state is written,
+     * ~250ms after the last change. [flushPersist] forces an immediate write (widget callbacks,
+     * app going to background).
+     */
+    private fun persistState(@Suppress("UNUSED_PARAMETER") s: T300State) {
+        persistJob?.cancel()
+        persistJob = scope.launch {
+            delay(250)
+            writePersisted(_state.value)
+        }
+    }
+
+    fun flushPersist() {
+        persistJob?.cancel()
+        persistJob = null
+        writePersisted(_state.value)
+    }
+
+    private fun writePersisted(s: T300State) {
         prefs.edit().apply {
             putString("selected_mac", s.macAddress)
             putString("selected_name", s.deviceName)
@@ -239,7 +279,7 @@ class T300Repository(private val context: Context) {
             putBoolean("spatial_audio", s.spatialAudio)
             putBoolean("volume_boost", s.volumeBoost)
             putString("theme_mode", s.themeMode.id)
-            putBoolean("dynamic_colors", s.useDynamicColors)
+            putBoolean("dynamic_colors_v2", s.useDynamicColors)
             putString("fw_left", s.firmware.leftVersion)
             putString("fw_right", s.firmware.rightVersion)
             putString("fw_case", s.firmware.caseVersion)
@@ -555,6 +595,7 @@ class T300Repository(private val context: Context) {
 
         userPriorityCounter.incrementAndGet()
         _state.update { it.copy(pendingCommand = true) }
+        scheduleWidgetUpdate()
         try {
             val wasConnected = client.isConnected
             if (!wasConnected) {
@@ -588,6 +629,7 @@ class T300Repository(private val context: Context) {
     suspend fun setNoiseMode(mode: NoiseMode, fromWidget: Boolean = false): Boolean {
         val prev = _state.value.noiseMode
         _state.update { it.copy(noiseMode = mode) }
+        scheduleWidgetUpdate()
         val ok = executeUserCommand(fromWidget) { client.setNoiseMode(mode) }
         if (!ok) _state.update { it.copy(noiseMode = prev) } else persistState(_state.value)
         scheduleWidgetUpdate()
@@ -606,6 +648,7 @@ class T300Repository(private val context: Context) {
         val prevPreset = _state.value.eqPreset
         val prevCustom = _state.value.isCustomEqActive
         _state.update { it.copy(eqPreset = preset, isCustomEqActive = false) }
+        scheduleWidgetUpdate()
         val ok = executeUserCommand(fromWidget) { client.setEqPreset(preset) }
         if (!ok) _state.update { it.copy(eqPreset = prevPreset, isCustomEqActive = prevCustom) }
         else persistState(_state.value)
@@ -668,6 +711,7 @@ class T300Repository(private val context: Context) {
     suspend fun setGameMode(enabled: Boolean, fromWidget: Boolean = false): Boolean {
         val prev = _state.value.gameMode
         _state.update { it.copy(gameMode = enabled) }
+        scheduleWidgetUpdate()
         val ok = executeUserCommand(fromWidget) { client.setSwitchFeature(T300Constants.FEATURE_GAME_MODE, enabled) }
         if (!ok) _state.update { it.copy(gameMode = prev) } else persistState(_state.value)
         scheduleWidgetUpdate()
@@ -677,6 +721,7 @@ class T300Repository(private val context: Context) {
     suspend fun setSpatialAudio(enabled: Boolean, fromWidget: Boolean = false): Boolean {
         val prev = _state.value.spatialAudio
         _state.update { it.copy(spatialAudio = enabled) }
+        scheduleWidgetUpdate()
         val ok = executeUserCommand(fromWidget) { client.setSpatialAudio(enabled) }
         if (!ok) _state.update { it.copy(spatialAudio = prev) } else persistState(_state.value)
         scheduleWidgetUpdate()
@@ -686,6 +731,7 @@ class T300Repository(private val context: Context) {
     suspend fun setVolumeBoost(enabled: Boolean, fromWidget: Boolean = false): Boolean {
         val prev = _state.value.volumeBoost
         _state.update { it.copy(volumeBoost = enabled) }
+        scheduleWidgetUpdate()
         val ok = executeUserCommand(fromWidget) { client.setVolumeBoost(enabled) }
         if (!ok) _state.update { it.copy(volumeBoost = prev) } else persistState(_state.value)
         scheduleWidgetUpdate()
@@ -695,6 +741,7 @@ class T300Repository(private val context: Context) {
     suspend fun setFindEarbuds(ring: Boolean, fromWidget: Boolean = false): Boolean {
         val prev = _state.value.isFindingEarbuds
         _state.update { it.copy(isFindingEarbuds = ring) }
+        scheduleWidgetUpdate()
         val ok = executeUserCommand(fromWidget) { client.setFindMode(ring) }
         if (!ok) _state.update { it.copy(isFindingEarbuds = prev) }
         scheduleWidgetUpdate()
@@ -717,7 +764,7 @@ class T300Repository(private val context: Context) {
     fun scheduleWidgetUpdate() {
         widgetUpdateJob?.cancel()
         widgetUpdateJob = scope.launch {
-            delay(60)
+            delay(50)
             T300WidgetUpdater.updateAll(context)
         }
     }

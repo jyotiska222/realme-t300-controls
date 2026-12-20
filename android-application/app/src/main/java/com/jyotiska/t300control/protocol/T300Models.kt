@@ -194,7 +194,7 @@ data class T300State(
     val isRefreshing: Boolean = false,
     val pendingCommand: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val useDynamicColors: Boolean = true
+    val useDynamicColors: Boolean = false
 ) {
     val isConnected: Boolean get() = connectionStatus == ConnectionStatus.CONNECTED
 }

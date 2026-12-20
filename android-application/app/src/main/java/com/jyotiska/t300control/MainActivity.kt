@@ -25,8 +25,17 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,6 +46,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
@@ -99,6 +109,7 @@ import com.jyotiska.t300control.ui.screens.ButtonSettingsScreen
 import com.jyotiska.t300control.ui.screens.EqStudioScreen
 import com.jyotiska.t300control.ui.screens.MainDeviceScreen
 import com.jyotiska.t300control.ui.theme.T300ControlTheme
+import com.jyotiska.t300control.ui.theme.T300Palette
 import com.jyotiska.t300control.widget.T300BarWidgetReceiver
 import com.jyotiska.t300control.widget.T300CompactWidgetReceiver
 import com.jyotiska.t300control.widget.T300DashboardWidgetReceiver
@@ -196,20 +207,10 @@ private fun T300RootScreen(
         }
     }
 
-    val spinTransition = rememberInfiniteTransition(label = "refresh_spin")
-    val spinAngle by spinTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "spin"
-    )
-
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Column {
                 TopAppBar(
@@ -232,21 +233,13 @@ private fun T300RootScreen(
                             AppRoute.MAIN -> Column {
                                 Text(
                                     text = state.deviceName,
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Text(
-                                    text = when (state.connectionStatus) {
-                                        ConnectionStatus.CONNECTED -> "Connected"
-                                        ConnectionStatus.CONNECTING -> "Connecting..."
-                                        ConnectionStatus.PERMISSION_REQUIRED -> "Permission required"
-                                        ConnectionStatus.BLUETOOTH_OFF -> "Bluetooth off"
-                                        else -> "Disconnected"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (state.isConnected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                Spacer(modifier = Modifier.height(3.dp))
+                                ConnectionStatusPill(
+                                    status = state.connectionStatus
                                 )
                             }
                             AppRoute.EQ_STUDIO -> Text(
@@ -261,57 +254,80 @@ private fun T300RootScreen(
                     },
                     actions = {
                         if (currentRoute == AppRoute.MAIN) {
-                            IconButton(onClick = { viewModel.refresh() }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = "Refresh",
-                                    modifier = if (state.isRefreshing) Modifier.rotate(spinAngle) else Modifier
-                                )
-                            }
-                            IconButton(onClick = { showOverflowMenu = true }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MoreVert,
-                                    contentDescription = "More options"
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showOverflowMenu,
-                                onDismissRequest = { showOverflowMenu = false }
+                            Surface(
+                                onClick = { viewModel.refresh() },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                                ),
+                                modifier = Modifier.size(40.dp)
                             ) {
-                                DropdownMenuItem(
-                                    text = { Text("Home screen widgets") },
-                                    leadingIcon = { Icon(Icons.Rounded.Widgets, null) },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        showWidgetsDialog = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Switch device") },
-                                    leadingIcon = { Icon(Icons.Rounded.Devices, null) },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        viewModel.refreshBondedDevices()
-                                        showDevicePicker = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Theme") },
-                                    leadingIcon = { Icon(Icons.Rounded.Palette, null) },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        showThemeDialog = true
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Device details") },
-                                    leadingIcon = { Icon(Icons.Rounded.Info, null) },
-                                    onClick = {
-                                        showOverflowMenu = false
-                                        showInfoDialog = true
-                                    }
-                                )
+                                Box(contentAlignment = Alignment.Center) {
+                                    SpinningRefreshIcon(spinning = state.isRefreshing)
+                                }
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box {
+                                Surface(
+                                    onClick = { showOverflowMenu = true },
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                                    ),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.MoreVert,
+                                            contentDescription = "More options",
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = showOverflowMenu,
+                                    onDismissRequest = { showOverflowMenu = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Home screen widgets") },
+                                        leadingIcon = { Icon(Icons.Rounded.Widgets, null) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showWidgetsDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Switch device") },
+                                        leadingIcon = { Icon(Icons.Rounded.Devices, null) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            viewModel.refreshBondedDevices()
+                                            showDevicePicker = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Theme") },
+                                        leadingIcon = { Icon(Icons.Rounded.Palette, null) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showThemeDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Device details") },
+                                        leadingIcon = { Icon(Icons.Rounded.Info, null) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showInfoDialog = true
+                                        }
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
                         }
                     }
                 )
@@ -392,6 +408,8 @@ private fun T300RootScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 8.dp)
             ) {
                 Text(
@@ -473,7 +491,10 @@ private fun T300RootScreen(
             onDismissRequest = { showWidgetsDialog = false },
             title = { Text("Home screen widgets") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     WidgetPinItem(
                         title = "Compact pill (2×1)",
                         subtitle = "L/R/Case battery & ANC cycle",
@@ -510,7 +531,10 @@ private fun T300RootScreen(
             onDismissRequest = { showThemeDialog = false },
             title = { Text("Theme") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         AppThemeMode.entries.forEachIndexed { idx, mode ->
                             SegmentedButton(
@@ -557,7 +581,10 @@ private fun T300RootScreen(
             onDismissRequest = { showInfoDialog = false },
             title = { Text("Device details") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     DetailLine("Device", state.deviceName)
                     DetailLine("MAC", state.macAddress)
                     DetailLine("Left FW", state.firmware.leftVersion)
@@ -571,6 +598,68 @@ private fun T300RootScreen(
         )
     }
 }
+
+@Composable
+private fun ConnectionStatusPill(status: ConnectionStatus) {
+    val (bg, fg, dot, label) = when (status) {
+        ConnectionStatus.CONNECTED -> Quad(
+            T300Palette.ConnectedBadgeBg,
+            T300Palette.ConnectedBadgeFg,
+            T300Palette.ConnectedBadgeFg,
+            "Connected"
+        )
+        ConnectionStatus.CONNECTING -> Quad(
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+            MaterialTheme.colorScheme.primary,
+            "Connecting..."
+        )
+        ConnectionStatus.PERMISSION_REQUIRED -> Quad(
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            MaterialTheme.colorScheme.error,
+            "Permission required"
+        )
+        ConnectionStatus.BLUETOOTH_OFF -> Quad(
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            MaterialTheme.colorScheme.outline,
+            "Bluetooth off"
+        )
+        else -> Quad(
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            MaterialTheme.colorScheme.outline,
+            "Disconnected"
+        )
+    }
+
+    Surface(
+        shape = CircleShape,
+        color = bg
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(dot)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = fg,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
 @Composable
 private fun ConnectionBanner(
@@ -587,9 +676,12 @@ private fun ConnectionBanner(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.secondaryContainer
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+        // FlowRow: on a narrow phone / big font the buttons drop to their own line.
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Rounded.Bluetooth,
@@ -597,16 +689,13 @@ private fun ConnectionBanner(
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = state.statusMessage,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.weight(1f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.width(8.dp))
             when (state.connectionStatus) {
                 ConnectionStatus.PERMISSION_REQUIRED -> {
                     FilledTonalButton(onClick = onRequestPermission) { Text("Allow") }
@@ -621,6 +710,34 @@ private fun ConnectionBanner(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SpinningRefreshIcon(spinning: Boolean) {
+    // The infinite transition only exists while a refresh is running (it used to tick forever),
+    // and the rotation is applied in a graphicsLayer so it never triggers recomposition.
+    if (spinning) {
+        val transition = rememberInfiniteTransition(label = "refresh_spin")
+        val angle by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
+            label = "spin"
+        )
+        Icon(
+            imageVector = Icons.Rounded.Refresh,
+            contentDescription = "Refreshing",
+            modifier = Modifier
+                .size(20.dp)
+                .graphicsLayer { rotationZ = angle }
+        )
+    } else {
+        Icon(
+            imageVector = Icons.Rounded.Refresh,
+            contentDescription = "Refresh",
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 

@@ -2,24 +2,28 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#151B24"
+    android:background="@drawable/widget_loading_bg"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="8dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Realme Buds T300"
-        android:textColor="#E6EDF3"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/widget_loading_title"
+        android:textColor="@color/widget_loading_title"
         android:textSize="13sp"
         android:textStyle="bold" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Tap to refresh"
-        android:textColor="#8B949E"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/widget_loading_subtitle"
+        android:textColor="@color/widget_loading_subtitle"
         android:textSize="11sp" />
 </LinearLayout>

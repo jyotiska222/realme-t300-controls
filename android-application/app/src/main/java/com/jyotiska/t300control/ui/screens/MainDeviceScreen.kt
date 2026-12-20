@@ -2,6 +2,12 @@ package com.jyotiska.t300control.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,6 +48,8 @@ import com.jyotiska.t300control.ui.components.CompactBatteryStrip
 import com.jyotiska.t300control.ui.components.NoiseControlCirclesRow
 import com.jyotiska.t300control.ui.components.StockCard
 import com.jyotiska.t300control.ui.components.StockSwitchRow
+import com.jyotiska.t300control.ui.theme.LayoutSpec
+import com.jyotiska.t300control.ui.theme.layoutSpecFor
 
 @Composable
 fun MainDeviceScreen(
@@ -63,13 +71,10 @@ fun MainDeviceScreen(
     var showNoiseHelp by remember { mutableStateOf(false) }
     var showCaseDialog by remember { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // 1. Hero Illustration + L/R/Case Battery Row
-        item(key = "hero_battery") {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val spec = layoutSpecFor(maxWidth, maxHeight)
+
+        val hero: @Composable () -> Unit = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -79,18 +84,22 @@ fun MainDeviceScreen(
                     noiseMode = state.noiseMode,
                     heroPlayId = heroPlayId,
                     heroCompletedPlayId = heroCompletedPlayId,
-                    onHeroAnimationFinished = onHeroAnimationFinished
+                    onHeroAnimationFinished = onHeroAnimationFinished,
+                    stageHeight = spec.heroHeight,
+                    imageSize = spec.heroImage
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 CompactBatteryStrip(
-                    state = state,
+                    left = state.leftBattery,
+                    right = state.rightBattery,
+                    case = state.caseBattery,
+                    isConnected = isConnected,
                     onCaseClick = { showCaseDialog = true }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
             }
         }
 
-        // 2. Noise control Card
+        val cards: LazyListScope.() -> Unit = {
         item(key = "noise_control") {
             StockCard {
                 Column(modifier = Modifier.padding(18.dp)) {
@@ -122,13 +131,12 @@ fun MainDeviceScreen(
                     NoiseControlCirclesRow(
                         selectedMode = state.noiseMode,
                         enabled = isConnected,
-                        onSelect = onSelectNoiseMode
+                        onSelect = onSelectNoiseMode,
+                        circleSize = spec.noiseCircle
                     )
                 }
             }
         }
-
-        // 3. Sound effects Card
         item(key = "sound_effects") {
             StockCard {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -199,8 +207,6 @@ fun MainDeviceScreen(
                 }
             }
         }
-
-        // 4. Other Card
         item(key = "other_section") {
             StockCard {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -284,8 +290,48 @@ fun MainDeviceScreen(
                 }
             }
         }
+        }
 
-        item { Spacer(modifier = Modifier.height(12.dp)) }
+        if (spec.twoPane) {
+            // Tablets / unfolded foldables / landscape phones: hero on the left, controls on the right.
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = spec.hPadding),
+                horizontalArrangement = Arrangement.spacedBy(spec.gap + 6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(0.42f)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) { hero() }
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(0.58f)
+                        .fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(spec.gap),
+                    content = { cards() }
+                )
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    modifier = Modifier
+                        .widthIn(max = spec.contentMaxWidth)
+                        .fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = spec.hPadding, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(spec.gap)
+                ) {
+                    item(key = "hero_battery") { hero() }
+                    cards()
+                    item { Spacer(modifier = Modifier.height(12.dp)) }
+                }
+            }
+        }
     }
 
     if (showNoiseHelp) {
@@ -294,7 +340,8 @@ fun MainDeviceScreen(
             title = { Text("Noise control") },
             text = {
                 Text(
-                    "• Noise cancellation: Actively reduces ambient noise.\n" +
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    text = "• Noise cancellation: Actively reduces ambient noise.\n" +
                         "• Off: Standard passive isolation with maximum battery life.\n" +
                         "• Transparency: Lets outside voices and surroundings pass through clearly."
                 )

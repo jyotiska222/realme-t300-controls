@@ -3,6 +3,11 @@ package com.jyotiska.t300control.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -45,6 +50,7 @@ import com.jyotiska.t300control.protocol.EqPreset
 import com.jyotiska.t300control.protocol.T300State
 import com.jyotiska.t300control.ui.components.DetailedEqualizerCurveCanvas
 import com.jyotiska.t300control.ui.components.StockCard
+import com.jyotiska.t300control.ui.theme.layoutSpecFor
 import kotlin.math.roundToInt
 
 private data class EqCurveTemplate(
@@ -88,12 +94,10 @@ fun EqStudioScreen(
     val peakBand = custom.bands.maxByOrNull { kotlin.math.abs(it.dbValue) }
     val avgGain = if (custom.bands.isNotEmpty()) custom.bands.map { it.dbValue }.average() else 0.0
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // 1. Built-in EQ Presets
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val spec = layoutSpecFor(maxWidth, maxHeight)
+
+        val presetsItem: LazyListScope.() -> Unit = {
         item(key = "presets_card") {
             StockCard {
                 Column(
@@ -157,6 +161,8 @@ fun EqStudioScreen(
         }
 
         // 2. Detailed Custom EQ Studio
+        }
+        val customItem: LazyListScope.() -> Unit = {
         item(key = "custom_eq_studio") {
             StockCard {
                 Column(
@@ -204,7 +210,7 @@ fun EqStudioScreen(
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(148.dp)
+                            .height(160.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -244,17 +250,14 @@ fun EqStudioScreen(
                                         .fillMaxWidth()
                                         .weight(1f)
                                 )
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
+                                Row(modifier = Modifier.fillMaxWidth()) {
                                     custom.bands.forEach { band ->
                                         Text(
                                             text = shortFreqLabel(band.frequencyHz),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
                                 }
@@ -265,9 +268,10 @@ fun EqStudioScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     // Acoustic Summary Strip
-                    Row(
+                    androidx.compose.foundation.layout.FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
                             text = "Range: ${custom.minDb} to +${custom.maxDb} dB",
@@ -449,7 +453,41 @@ fun EqStudioScreen(
             }
         }
 
-        item { Spacer(modifier = Modifier.height(12.dp)) }
+        }
+
+        if (spec.twoPane) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = spec.hPadding),
+                horizontalArrangement = Arrangement.spacedBy(spec.gap + 6.dp)
+            ) {
+                LazyColumn(
+                    modifier = Modifier.weight(0.4f).fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(spec.gap),
+                    content = { presetsItem() }
+                )
+                LazyColumn(
+                    modifier = Modifier.weight(0.6f).fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(spec.gap),
+                    content = { customItem() }
+                )
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(
+                    modifier = Modifier.widthIn(max = spec.contentMaxWidth).fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = spec.hPadding, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(spec.gap)
+                ) {
+                    presetsItem()
+                    customItem()
+                    item { Spacer(modifier = Modifier.height(12.dp)) }
+                }
+            }
+        }
     }
 }
 

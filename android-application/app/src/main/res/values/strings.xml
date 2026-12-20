@@ -9,4 +9,6 @@
     <string name="widget_dashboard_name">T300 Dashboard (4×2)</string>
     <string name="widget_dashboard_desc">Full earbuds dashboard with ANC, EQ, Game Mode, Spatial 3D &amp; Find Buds</string>
     <string name="tile_anc_label">Buds T300 ANC</string>
+    <string name="widget_loading_title">Buds T300</string>
+    <string name="widget_loading_subtitle">Loading…</string>
 </resources>

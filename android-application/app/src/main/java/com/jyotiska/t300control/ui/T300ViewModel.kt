@@ -34,6 +34,7 @@ class T300ViewModel(application: Application) : AndroidViewModel(application) {
     val heroCompletedPlayId: StateFlow<Int> = _heroCompletedPlayId.asStateFlow()
 
     private var foregroundSyncJob: Job? = null
+    private var refreshJob: Job? = null
 
     fun onForegroundChanged(isForeground: Boolean) {
         repo.isAppForeground = isForeground
@@ -45,6 +46,8 @@ class T300ViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             foregroundSyncJob?.cancel()
             foregroundSyncJob = null
+            // Persistence is debounced in the repository; make sure nothing is lost when we leave.
+            repo.flushPersist()
         }
     }
 
@@ -59,7 +62,10 @@ class T300ViewModel(application: Application) : AndroidViewModel(application) {
         foregroundSyncJob = viewModelScope.launch {
             while (isActive) {
                 delay(12_000L)
-                if (repo.hasBluetoothPermission() && repo.isBluetoothEnabled()) {
+                // Skip the tick if a user-triggered refresh is still running instead of queueing another.
+                if (refreshJob?.isActive != true &&
+                    repo.hasBluetoothPermission() && repo.isBluetoothEnabled()
+                ) {
                     repo.connectAndRefresh(disconnectAfter = false)
                 }
             }
@@ -71,7 +77,9 @@ class T300ViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refresh() {
-        viewModelScope.launch {
+        // Spamming the refresh button used to queue one full telemetry round-trip per tap.
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
             repo.connectAndRefresh(disconnectAfter = false)
         }
     }

@@ -1,6 +1,9 @@
 package com.jyotiska.t300control.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,10 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -37,6 +44,8 @@ import com.jyotiska.t300control.protocol.GestureAction
 import com.jyotiska.t300control.protocol.KeyFunctionMapping
 import com.jyotiska.t300control.protocol.T300State
 import com.jyotiska.t300control.protocol.TouchFunction
+import com.jyotiska.t300control.ui.components.StockCard
+import com.jyotiska.t300control.ui.theme.layoutSpecFor
 
 private val defaultButtonSlots = listOf(
     KeyFunctionMapping(EarbudSide.LEFT, 1, GestureAction.DOUBLE_TAP, TouchFunction.PLAY_PAUSE),
@@ -62,75 +71,51 @@ fun ButtonSettingsScreen(
     val rightMappings = mappings.filter { it.side == EarbudSide.RIGHT }
     val otherMappings = mappings.filter { it.side == EarbudSide.BOTH }
 
-    LazyColumn(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .alpha(if (isConnected) 1f else 0.45f),
-        contentPadding = PaddingValues(vertical = 8.dp)
+        contentAlignment = Alignment.TopCenter
     ) {
-        item(key = "left_header") {
-            Text(
-                text = "Left earbud actions",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-            )
-        }
+        val spec = layoutSpecFor(maxWidth, maxHeight)
 
-        items(leftMappings.size, key = { "L_${leftMappings[it].action.wireCode}" }) { idx ->
-            ButtonActionRow(
-                mapping = leftMappings[idx],
-                enabled = isConnected,
-                onClick = { editingMapping = leftMappings[idx] }
-            )
-        }
-
-        item(key = "divider_lr") {
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-            )
-        }
-
-        item(key = "right_header") {
-            Text(
-                text = "Right earbud actions",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-            )
-        }
-
-        items(rightMappings.size, key = { "R_${rightMappings[it].action.wireCode}" }) { idx ->
-            ButtonActionRow(
-                mapping = rightMappings[idx],
-                enabled = isConnected,
-                onClick = { editingMapping = rightMappings[idx] }
-            )
-        }
-
-        if (otherMappings.isNotEmpty()) {
-            item(key = "divider_other") {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-                )
-            }
-            item(key = "other_header") {
-                Text(
-                    text = "Shared actions",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-                )
-            }
-            items(otherMappings.size, key = { "O_${otherMappings[it].action.wireCode}" }) { idx ->
-                ButtonActionRow(
-                    mapping = otherMappings[idx],
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = spec.contentMaxWidth)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = spec.hPadding, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(spec.gap)
+        ) {
+            item(key = "left_card") {
+                ButtonSectionCard(
+                    title = "Left earbud actions",
+                    mappings = leftMappings,
                     enabled = isConnected,
-                    onClick = { editingMapping = otherMappings[idx] }
+                    onEdit = { editingMapping = it }
                 )
             }
+
+            item(key = "right_card") {
+                ButtonSectionCard(
+                    title = "Right earbud actions",
+                    mappings = rightMappings,
+                    enabled = isConnected,
+                    onEdit = { editingMapping = it }
+                )
+            }
+
+            if (otherMappings.isNotEmpty()) {
+                item(key = "other_card") {
+                    ButtonSectionCard(
+                        title = "Shared actions",
+                        mappings = otherMappings,
+                        enabled = isConnected,
+                        onEdit = { editingMapping = it }
+                    )
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(12.dp)) }
         }
     }
 
@@ -139,6 +124,8 @@ fun ButtonSettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 8.dp)
             ) {
                 Text(
@@ -195,6 +182,38 @@ fun ButtonSettingsScreen(
 }
 
 @Composable
+private fun ButtonSectionCard(
+    title: String,
+    mappings: List<KeyFunctionMapping>,
+    enabled: Boolean,
+    onEdit: (KeyFunctionMapping) -> Unit
+) {
+    StockCard {
+        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+            )
+            mappings.forEachIndexed { idx, mapping ->
+                ButtonActionRow(
+                    mapping = mapping,
+                    enabled = enabled,
+                    onClick = { onEdit(mapping) }
+                )
+                if (idx < mappings.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ButtonActionRow(
     mapping: KeyFunctionMapping,
     enabled: Boolean,
@@ -204,16 +223,16 @@ private fun ButtonActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (enabled) Modifier.clickable { onClick() } else Modifier)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Rounded.TouchApp,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
         )
-        Spacer(modifier = Modifier.width(18.dp))
+        Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = mapping.action.label,

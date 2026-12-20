@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Used by the widget "loading" placeholder only (Glance takes over once composed). -->
+    <color name="widget_loading_bg">#FFFBF7F4</color>
+    <color name="widget_loading_title">#FF1E1814</color>
+    <color name="widget_loading_subtitle">#FF6D6159</color>
+</resources>
