@@ -1,11 +1,13 @@
 package com.jyotiska.t300control
 
 import android.Manifest
+import android.app.StatusBarManager
 import android.appwidget.AppWidgetManager
 import android.bluetooth.BluetoothAdapter
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon as AndroidIcon
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -59,6 +61,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -104,6 +107,7 @@ import com.jyotiska.t300control.protocol.AppThemeMode
 import com.jyotiska.t300control.protocol.BondedBtDevice
 import com.jyotiska.t300control.protocol.ConnectionStatus
 import com.jyotiska.t300control.protocol.T300State
+import com.jyotiska.t300control.tile.T300AncTileService
 import com.jyotiska.t300control.ui.T300ViewModel
 import com.jyotiska.t300control.ui.screens.ButtonSettingsScreen
 import com.jyotiska.t300control.ui.screens.EqStudioScreen
@@ -298,6 +302,14 @@ private fun T300RootScreen(
                                         onClick = {
                                             showOverflowMenu = false
                                             showWidgetsDialog = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Control Center tile") },
+                                        leadingIcon = { Icon(Icons.Rounded.Tune, null) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            requestAddQuickSettingsTile(context)
                                         }
                                     )
                                     DropdownMenuItem(
@@ -517,6 +529,12 @@ private fun T300RootScreen(
                         title = "Dashboard (4×2)",
                         subtitle = "Full controls + Ring earbuds",
                         onPin = { pinWidget(context, T300DashboardWidgetReceiver::class.java, "Dashboard 4×2") }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    WidgetPinItem(
+                        title = "Control Center tile",
+                        subtitle = "3-stage tile: ANC → Off → Transparency",
+                        onPin = { requestAddQuickSettingsTile(context) }
                     )
                 }
             },
@@ -779,4 +797,35 @@ private fun pinWidget(context: Context, receiverClass: Class<*>, label: String) 
             Toast.LENGTH_LONG
         ).show()
     }
+}
+
+private fun requestAddQuickSettingsTile(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val statusBarManager = context.getSystemService(StatusBarManager::class.java)
+        if (statusBarManager != null) {
+            statusBarManager.requestAddTileService(
+                ComponentName(context, T300AncTileService::class.java),
+                context.getString(R.string.tile_anc_label),
+                AndroidIcon.createWithResource(context, R.drawable.ic_widget_anc),
+                context.mainExecutor
+            ) { resultCode ->
+                val msg = when (resultCode) {
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
+                        "Control Center tile added"
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                        "Control Center tile is already added"
+                    else -> null
+                }
+                if (msg != null) {
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+            return
+        }
+    }
+    Toast.makeText(
+        context,
+        "Open Quick Settings, tap Edit, and drag 'Buds T300' into your tiles",
+        Toast.LENGTH_LONG
+    ).show()
 }

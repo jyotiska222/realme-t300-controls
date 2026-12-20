@@ -8,11 +8,13 @@ import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
+import android.service.quicksettings.TileService
 import androidx.core.content.ContextCompat
 import com.jyotiska.t300control.protocol.AppThemeMode
 import com.jyotiska.t300control.protocol.BatteryReading
@@ -29,6 +31,7 @@ import com.jyotiska.t300control.protocol.T300Constants
 import com.jyotiska.t300control.protocol.T300ProtocolClient
 import com.jyotiska.t300control.protocol.T300State
 import com.jyotiska.t300control.protocol.TlPacket
+import com.jyotiska.t300control.tile.T300AncTileService
 import com.jyotiska.t300control.widget.T300WidgetUpdater
 import com.jyotiska.t300control.widget.WidgetUiState
 import com.jyotiska.t300control.widget.toWidgetUi
@@ -766,6 +769,14 @@ class T300Repository(private val context: Context) {
         widgetUpdateJob = scope.launch {
             delay(50)
             T300WidgetUpdater.updateAll(context)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                runCatching {
+                    TileService.requestListeningState(
+                        context,
+                        ComponentName(context, T300AncTileService::class.java)
+                    )
+                }
+            }
         }
     }
 }
